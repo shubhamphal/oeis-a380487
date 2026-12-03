@@ -1,0 +1,168 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Superlinear Primorial Record Density and Refutation of the Periodic Divisibility Conjecture for OEIS A380487"
+  description: >-
+    Complete, self-contained Lean 4 negative resolution of the periodic
+    divisibility conjecture for OEIS sequence A380487 (posed by Torlach Rush on
+    January 24, 2025), together with the asymptotic anatomy of the quotient
+    record sequence and the companion AMS LaTeX paper in
+    paper/oeis_a380487.tex. Over only two Mathlib imports
+    (Mathlib.Data.Nat.Nth and Mathlib.NumberTheory.Bertrand), using exclusively
+    elementary combinatorial and dyadic Chebyshev methods without the prime
+    number theorem, sieve theory, exponential sums, or computational reflection,
+    proves that the set S of strict record-holders of q(n) = rad(n) / sopf(n)
+    over D = {n >= 2 : sopf(n) | rad(n)} (OEIS A086486) consists of squarefree
+    integers, is infinite, and satisfies the superlinear primorial record lower
+    bound |S cap [1, P_K)| >= c_0 K log K / (log log K)^4 for all sufficiently
+    large K, via equal-sum climbing-product prime ladders, positive-density
+    injective three-factor smooth squarefree targets, and a two-regime Richert
+    prime subset-sum decomposition. Deduces that every infinite divisibility
+    chain a(f(0)) | a(f(1)) | ... grows at least as c_1 r log r / (log log r)^4,
+    every arithmetic progression k_0 + r m (m, k_0 >= 1) fails consecutive
+    divisibility infinitely often, and no m >= 1 satisfies a(k) | a(k + m) for
+    all k >= 1, while establishing the sharp extremal quotient order
+    Theta(X log log X / (log X)^2) (OEIS A381844) and divergence
+    omega(a(k)) -> infty.
+  authors:
+    - "Shubham Milind Phal"
+    - "Gemini (Google DeepMind)"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Shubham Milind Phal"
+
+classification:
+  arxiv: ["math.NT"]
+  msc2020: ["11A25", "11N25", "11A41", "11B83", "11P32"]
+
+sources:
+  - title: "Superlinear Primorial Record Density and Refutation of the Periodic Divisibility Conjecture for OEIS A380487"
+    authors:
+      - "Shubham Milind Phal"
+      - "Gemini (Google DeepMind)"
+    type: "original-proof"
+    location: "paper/oeis_a380487.tex"
+    relationship: "other"
+    note: "Original unconditional disproof of the OEIS A380487 periodic divisibility conjecture via superlinear primorial record density |S cap [1, P_K)| >= c_0 K log K / (log log K)^4, together with arithmetic-progression non-divisibility, superlinear divisibility-chain index growth, sharp Theta(X log log X / (log X)^2) extremal quotient bounds, and omega(a(k)) -> infty; formalized in OeisA380487.lean with AMS paper paper/oeis_a380487.{tex,pdf}."
+    license: "Apache-2.0"
+    author_endorsement: "participated"
+  - title: "Sequence A380487: Numbers such that the sum of prime factors without repetition divides the product of prime factors without repetition and each division yields a greater quotient"
+    authors:
+      - "Torlach Rush"
+    type: "website"
+    location: "https://oeis.org/A380487"
+    relationship: "background"
+    note: "Source OEIS entry A380487 (authored January 24, 2025, offset 1, with 168-term table b380487.txt computed by Robert Israel on April 30, 2025; companion quotient sequence A381844, March 10, 2025, over A086486 by Amarnath Murthy, July 28, 2003), conjecturing that there exists a positive integer m such that a(k) | a(k + m) for all k >= 1."
+    license: "CC-BY-SA-4.0"
+    author_endorsement: "not-contacted"
+
+status:
+  scope: >-
+    Complete, self-contained elementary proof over two Mathlib imports of all
+    ten exported theorems in namespace OeisA380487: (1) squarefree_of_S proving
+    every record n in S is squarefree; (2) maxQuotient_upper proving the
+    universal upper bound q(n) <= C X log(log X) / (log X)^2 for all n <= X in
+    D (X >= 16); (3) record_count_primorial_lower proving the superlinear
+    primorial record count |S cap [1, P_K)| >= c K log K / (log(log K))^4 for
+    all K >= K_0; (4) infinite_S proving S is infinite; (5) a_strictMono
+    proving a is strictly increasing on {k >= 1};
+    (6) maxQuotient_sharp_infinitely_often proving infinitely many records n in
+    S satisfy q(n) >= c n log(log n) / (log n)^2; (7) omega_tendsto_atTop
+    proving omega(a(k)) -> infty as k -> infty;
+    (8) divisibility_chain_superlinear proving f(r) >= c r log r / (log(log r))^4
+    eventually for every infinite divisibility chain in a;
+    (9) infinitely_many_nondiv_along_ap proving consecutive divisibility fails
+    infinitely often along every progression k_0 + r m (m >= 1, k_0 >= 1); and
+    (10) oeis_a380487 refuting the existence of m > 0 with a(k) | a(k + m) for
+    all k >= 1.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["Gemini"]
+      framework: "Google DeepMind multi-agent proving harness"
+      tool_setup: "Gemini multi-agent system performing mathematical proof discovery, Lean 4 formalization, independent referee and comparator verification, and companion AMS LaTeX paper authoring."
+      cost:
+        wall_time: "approximately 135 minutes end-to-end"
+        spend_usd: "not tracked"
+        hardware: "cloud compute"
+      prompting_notes: "Problem sourced from OEIS entry A380487 (Torlach Rush, January 2025); formalized directly over two Mathlib imports without sorry, decide tactic, native_decide, heartbeat overrides, or custom axioms, and audited independently."
+  spend_usd: "not tracked"
+  notes: "Human author directed problem selection, prior-art verification, and submission review; Gemini agents discovered the equal-sum climbing-product prime-ladder and three-factor Richert construction giving superlinear primorial record density and refuting periodic divisibility, wrote OeisA380487.lean, and prepared paper/oeis_a380487.tex."
+
+fidelity:
+  divergences: >-
+    None. OeisA380487.q, OeisA380487.D, and OeisA380487.S formalize verbatim
+    the quotient rad(n) / sopf(n) (exact on D), the divisibility condition
+    n >= 2 and sopf(n) | rad(n) (OEIS A086486), and the strict running-record
+    condition defining OEIS A380487 (matching all listed OEIS data and all 168
+    terms of b380487.txt, with infinitude of S established unconditionally in
+    OeisA380487.infinite_S); OeisA380487.a k = Nat.nth S (k - 1) indexes the
+    sequence with exact OEIS offset 1 (a(1) = 2, a(2) = 30, a(3) = 70, ...);
+    and OeisA380487.oeis_a380487 refutes the existence of any m > 0 satisfying
+    a(k) | a(k + m) for all k >= 1 (which a fortiori refutes the existence of a
+    smallest such positive integer m).
+
+review:
+  status: "self-assessed"
+  reviewers:
+    - "Shubham Milind Phal"
+  notes: "Verified via the Lean 4 kernel and comparator across all ten exported theorems (zero sorry, zero decide tactic or native_decide, zero maxHeartbeats overrides, strictly standard axioms propext, Classical.choice, and Quot.sound), verbatim fidelity and exact offset-1 verification against OEIS A380487 (direct sieve through n = 600,000 and cross-check against all 168 terms of b380487.txt and Table 1 primorial record counts), independent check of the Richert base subset sums and numerical constants, and programmatic declaration-level alignment check against paper/oeis_a380487.tex."
+
+alignment:
+  namespace: "OeisA380487"
+  statements:
+    - source: "Lemma 2.1 (paper/oeis_a380487.tex); squarefreeness of all records in OEIS A380487"
+      lean: "OeisA380487.squarefree_of_S"
+      module: "OeisA380487"
+      status: "proved"
+      note: "Proves every n satisfying S n is squarefree via rad(n) = n."
+    - source: "Theorem 1.4(1) (paper/oeis_a380487.tex); universal extremal quotient upper bound"
+      lean: "OeisA380487.maxQuotient_upper"
+      module: "OeisA380487"
+      status: "proved"
+      note: "Proves q(n) <= C X log(log X) / (log X)^2 for all X >= 16 and n <= X with D n."
+    - source: "Theorem 1.3 (paper/oeis_a380487.tex); superlinear primorial record density lower bound"
+      lean: "OeisA380487.record_count_primorial_lower"
+      module: "OeisA380487"
+      status: "proved"
+      note: "Proves |S cap [1, P_K)| >= c K log K / (log(log K))^4 for all K >= K_0."
+    - source: "Theorem 1.3 (paper/oeis_a380487.tex); infinitude of OEIS A380487"
+      lean: "OeisA380487.infinite_S"
+      module: "OeisA380487"
+      status: "proved"
+      note: "Proves the record set Set.ofPred S is infinite."
+    - source: "Theorem 1.3 (paper/oeis_a380487.tex); strict monotonicity of a on k >= 1"
+      lean: "OeisA380487.a_strictMono"
+      module: "OeisA380487"
+      status: "proved"
+      note: "Proves StrictMonoOn a (Set.Ici 1) for the offset-1 enumeration a(k) = Nat.nth S (k - 1)."
+    - source: "Theorem 1.4(2) (paper/oeis_a380487.tex); attainment of the extremal quotient order along records"
+      lean: "OeisA380487.maxQuotient_sharp_infinitely_often"
+      module: "OeisA380487"
+      status: "proved"
+      note: "Proves there exist c > 0 and arbitrarily large records n in S with q(n) >= c n log(log n) / (log n)^2."
+    - source: "Theorem 1.5 (paper/oeis_a380487.tex); divergence of omega(a(k))"
+      lean: "OeisA380487.omega_tendsto_atTop"
+      module: "OeisA380487"
+      status: "proved"
+      note: "Proves (a k).primeFactors.card tends to infinity as k tends to infinity."
+    - source: "Theorem 1.2(2) (paper/oeis_a380487.tex); superlinear index growth of infinite divisibility chains"
+      lean: "OeisA380487.divisibility_chain_superlinear"
+      module: "OeisA380487"
+      status: "proved"
+      note: "Proves every strictly increasing f with f(0) >= 1 and a(f(r)) | a(f(r + 1)) satisfies f(r) >= c r log r / (log(log r))^4 eventually."
+    - source: "Theorem 1.2(1) (paper/oeis_a380487.tex); infinitely many divisibility failures along every arithmetic progression"
+      lean: "OeisA380487.infinitely_many_nondiv_along_ap"
+      module: "OeisA380487"
+      status: "proved"
+      note: "Proves {r : not (a(k_0 + r m) | a(k_0 + (r + 1) m))} is infinite for all m >= 1 and k_0 >= 1."
+    - source: "Theorem 1.2 (paper/oeis_a380487.tex); refutation of the OEIS A380487 periodic divisibility conjecture"
+      lean: "OeisA380487.oeis_a380487"
+      module: "OeisA380487"
+      status: "proved"
+      note: "Refutes the existence of m > 0 such that a(k) | a(k + m) for all k >= 1."

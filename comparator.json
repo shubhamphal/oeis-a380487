@@ -1,0 +1,22 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "OeisA380487.squarefree_of_S",
+    "OeisA380487.maxQuotient_upper",
+    "OeisA380487.record_count_primorial_lower",
+    "OeisA380487.infinite_S",
+    "OeisA380487.a_strictMono",
+    "OeisA380487.maxQuotient_sharp_infinitely_often",
+    "OeisA380487.omega_tendsto_atTop",
+    "OeisA380487.divisibility_chain_superlinear",
+    "OeisA380487.infinitely_many_nondiv_along_ap",
+    "OeisA380487.oeis_a380487"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}

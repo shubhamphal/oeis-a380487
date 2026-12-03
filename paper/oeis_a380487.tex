@@ -1,0 +1,1197 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[expansion=false]{microtype}
+\usepackage[margin=1.1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage[hidelinks,bookmarks=false]{hyperref}
+
+\raggedbottom
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\rad}{\mathrm{rad}}
+\newcommand{\sopf}{\mathrm{sopf}}
+\newcommand{\nth}{\mathrm{nth}}
+\newcommand{\leandecl}[2]{\texttt{#1} (\texttt{\#L#2})}
+
+\title[Superlinear Primorial Record Density and OEIS A380487]{Superlinear Primorial Record Density and Refutation of the Periodic Divisibility Conjecture for OEIS A380487}
+
+\author{Shubham Milind Phal}
+\author{Gemini (Google DeepMind)}
+
+\subjclass[2020]{Primary 11A25, 11N25; Secondary 11A41, 11B83, 11P32}
+\keywords{Sum of distinct prime factors, squarefree kernel, radical, primorial numbers, record quotients, periodic divisibility, Richert prime subset sums, OEIS A380487}
+
+\begin{document}
+
+\begin{abstract}
+For an integer $n \ge 2$, write $\rad(n) = \prod_{p \mid n} p$ for its squarefree kernel
+and $\sopf(n) = \sum_{p \mid n} p$ for the sum of its distinct prime factors. Define
+$\mathcal{D} = \{n \ge 2 : \sopf(n) \mid \rad(n)\}$ (OEIS A086486), set
+$q(n) = \rad(n) / \sopf(n)$, and let
+$\mathcal{S} = \{n \in \mathcal{D} : q(m) < q(n) \text{ for all } m \in \mathcal{D}
+\text{ with } m < n\}$ be the set of strict record-holders of $q$, enumerated in
+increasing order as $a(1) < a(2) < a(3) < \cdots$ ($2, 30, 70, 105, 231, 627, 805, 1122,
+\ldots$; OEIS A380487, introduced by Torlach Rush in January 2025, with companion quotient
+sequence A381844). Rush conjectured that there exists a positive integer $m$ such that
+$a(k) \mid a(k + m)$ for all $k \ge 1$.
+
+We refute this conjecture unconditionally by elementary combinatorial and analytic number
+theory, and establish the asymptotic structure of $\mathcal{S}$. Writing
+$p_0 < p_1 < p_2 < \cdots$ for the primes and $P_K = \prod_{i < K} p_i$ for the $K$-th
+primorial, every $n \in \mathcal{S}$ is squarefree, so any infinite divisibility chain
+$a(f(0)) \mid a(f(1)) \mid \cdots$ with $1 \le f(0) < f(1) < \cdots$ forces
+$\omega(a(f(r))) \ge r + 1$, hence $a(f(r)) \ge P_{r+1}$ and
+$|\mathcal{S} \cap [1, P_{r+1})| < f(r)$; in particular, $a(k) \mid a(k + m)$ would force
+$|\mathcal{S} \cap [1, P_K)| < m K$. Against this linear barrier, we build equal-sum
+climbing-product prime ladders from bounded-gap prime pairs and residue-aligned prime
+blocks, pair them with positive-density injective three-factor smooth squarefree targets,
+and absorb the shared additive deficits via a two-regime Richert prime subset-sum
+decomposition, proving $|\mathcal{S} \cap [1, P_K)| \ge c_0 K \log K / (\log \log K)^4$
+for all $K \ge K_0$ with an explicit constant $c_0 > 0$. Consequently, every infinite
+divisibility chain satisfies $f(r) \ge (c_0 / 16) r \log r / (\log \log r)^4$ eventually,
+every arithmetic progression $k_0 + r m$ ($m, k_0 \ge 1$) fails consecutive divisibility
+infinitely often, and no $m \ge 1$ satisfies $a(k) \mid a(k + m)$ for all $k \ge 1$. We
+also establish the sharp extremal order $q(n) \le C X \log \log X / (\log X)^2$ for all
+$n \in \mathcal{D}$ with $n \le X$ ($X \ge 16$), matched along infinitely many records
+$n \in \mathcal{S}$, and prove $\omega(a(k)) \to \infty$ as $k \to \infty$, formalized in
+Lean~4 over two Mathlib imports.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+\subsection{Problem statement and arithmetic context}
+For every integer $n \ge 2$, let $\mathcal{P}(n) = \{p \text{ prime} : p \mid n\}$ denote
+its set of distinct prime divisors, $\omega(n) = |\mathcal{P}(n)|$ its number of distinct
+prime factors, and
+\[
+  \rad(n) = \prod_{p \in \mathcal{P}(n)} p, \qquad
+  \sopf(n) = \sum_{p \in \mathcal{P}(n)} p, \qquad
+  q(n) = \left\lfloor \frac{\rad(n)}{\sopf(n)} \right\rfloor.
+\]
+The divisibility condition $\sopf(n) \mid n$ and its squarefree strengthening
+$\sopf(n) \mid \rad(n)$ link the multiplicative anatomy of $n$ to the additive sum of its
+prime support. De Koninck and Luca~\cite{DL05} determined the counting order
+$x \exp(-(c + o(1)) \sqrt{\log x \log \log x})$ of integers $n \le x$ divisible by
+$\sopf(n)$, while OEIS sequence A086486 (Amarnath Murthy~\cite{Mur03}) records the subset
+\[
+  \mathcal{D} = \{n \in \N : n \ge 2 \text{ and } \sopf(n) \mid \rad(n)\}.
+\]
+Every prime power belongs to $\mathcal{D}$ with $q(p^e) = 1$, whereas no integer $n$ with
+$\omega(n) = 2$ lies in $\mathcal{D}$ because $\gcd(p + r, p) = \gcd(p + r, r) = 1$ for
+distinct primes $p \ne r$. Starting at $\omega(n) = 3$, composite squarefree examples
+occur abundantly: $30 = 2 \cdot 3 \cdot 5$ has $\sopf(30) = 10 = 2 \cdot 5$ and
+$q(30) = 3$; $70 = 2 \cdot 5 \cdot 7$ has $\sopf(70) = 14 = 2 \cdot 7$ and $q(70) = 5$;
+and $105 = 3 \cdot 5 \cdot 7$ has $\sopf(105) = 15 = 3 \cdot 5$ and $q(105) = 7$.
+
+In OEIS sequence A380487, Torlach Rush~\cite{Rus25a} isolated the strict quotient
+record-holders
+\[
+  \mathcal{S} = \{n \in \mathcal{D} : q(m) < q(n) \text{ for every } m \in \mathcal{D}
+    \text{ with } m < n\}
+\]
+and enumerated the elements of $\mathcal{S}$ as $a(1) < a(2) < a(3) < \cdots$ with offset
+$1$; the corresponding strictly increasing record quotients $q(a(k))$ constitute OEIS
+A381844~\cite{Rus25b}. The sequence begins
+\[
+  2,\; 30,\; 70,\; 105,\; 231,\; 627,\; 805,\; 1122,\; 2730,\; 3570,\; 8778,\; 9282,\;
+  10626,\; 15015,\; \ldots
+\]
+and displays a pronounced concentration on smooth, near-primorial products of small primes
+(such as $30 = 2 \cdot 3 \cdot 5$, $2730 = 2 \cdot 3 \cdot 5 \cdot 7 \cdot 13$,
+$15015 = 3 \cdot 5 \cdot 7 \cdot 11 \cdot 13$,
+$51051 = 3 \cdot 7 \cdot 11 \cdot 13 \cdot 17$, and
+$170170 = 2 \cdot 5 \cdot 7 \cdot 11 \cdot 13 \cdot 17$). Motivated by this accumulation
+of shared small prime factors, Rush~\cite{Rus25a} posed the following conjecture.
+
+\begin{conjecture}[{Rush~\cite{Rus25a}, OEIS A380487}]\label{conj:rush}
+There exists a positive integer $m$ such that $a(k) \mid a(k + m)$ for all $k \ge 1$.
+\end{conjecture}
+
+Global counting estimates for $\{n \le x : \sopf(n) \mid n\}$ such as~\cite{DL05} do not
+directly govern $\mathcal{S}$: a typical integer with $\sopf(n) \mid \rad(n)$ has largest
+prime factor near $\exp(\sqrt{\log n \log \log n})$ and hence a quotient $q(n)$ far
+smaller than earlier near-primorial records of size
+$\Theta(n \log \log n / (\log n)^2)$. Conversely, because large-index terms of $a(k)$
+absorb progressively more distinct prime factors (Theorem~\ref{thm:omega} proves that
+$\omega(a(k)) \to \infty$), no single prime and no finite prefix computation can exclude
+an arbitrarily large shift $m$: across the $N = 168$ computed terms in Robert Israel's
+table~\cite{Rus25a} (reaching $a(168) = 2{,}981{,}684{,}706$), the shift $m = 167$
+satisfies $a(1) = 2 \mid a(168)$, and every finite prefix $a(1), \ldots, a(N)$ leaves all
+shifts $m \ge N$ unconstrained.
+
+\begin{table}[ht]
+\centering
+\caption{Primorial record counts $|\mathcal{S} \cap [1, P_K)|$ and per-prime ratios
+$|\mathcal{S} \cap [1, P_K)| / K$ for $2 \le K \le 9$, matching Israel's
+table~\cite{Rus25a}. Across all $1 \le m < 168$, the sole shift satisfying
+$a(k) \mid a(k + m)$ for every $1 \le k \le 168 - m$ is $m = 167$.}\label{tab:primorial}
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+$K$ & $p_{K-1}$ & $P_K = \prod_{i < K} p_i$ & $|\mathcal{S} \cap [1, P_K)|$ &
+  $|\mathcal{S} \cap [1, P_K)| / K$ \\
+\midrule
+$2$ & $3$  & $6$             & $1$   & $0.50$  \\
+$3$ & $5$  & $30$            & $1$   & $0.33$  \\
+$4$ & $7$  & $210$           & $4$   & $1.00$  \\
+$5$ & $11$ & $2{,}310$       & $8$   & $1.60$  \\
+$6$ & $13$ & $30{,}030$      & $16$  & $2.67$  \\
+$7$ & $17$ & $510{,}510$     & $43$  & $6.14$  \\
+$8$ & $19$ & $9{,}699{,}690$ & $79$  & $9.88$  \\
+$9$ & $23$ & $223{,}092{,}870$ & $125$ & $13.89$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:primorial} exhibits the structural obstruction to
+Conjecture~\ref{conj:rush}: the count of records below the $K$-th primorial $P_K$ grows
+\emph{superlinearly} in $K$, whereas any periodic divisibility relation
+$a(k) \mid a(k + m)$ forces $\omega(a(k))$ to advance linearly with $k / m$ and therefore
+confines $|\mathcal{S} \cap [1, P_K)|$ to $O(K)$.
+
+\subsection{Statement of main results}
+Let $p_0 < p_1 < p_2 < \cdots$ denote the prime numbers ($p_0 = 2, p_1 = 3, \ldots$;
+\leandecl{nthPrime}{55}), and define the $K$-th primorial and prime sum
+(\leandecl{primorialIdx}{58}, \leandecl{primeSumIdx}{61}) by
+\[
+  P_K = \prod_{i=0}^{K-1} p_i, \qquad S_K = \sum_{i=0}^{K-1} p_i \qquad (K \ge 0).
+\]
+Throughout, $\log$ denotes the natural logarithm, and for $k \ge 1$ we write $a(k)$
+(\leandecl{a}{52}) for the $k$-th element of $\mathcal{S}$ (\leandecl{S}{49}) in
+increasing order, formally $a(k) = \nth(\mathcal{S}, k - 1)$, where $q$ and $\mathcal{D}$
+are formalized as \leandecl{q}{42} and \leandecl{D}{45}.
+
+Our first theorem refutes Conjecture~\ref{conj:rush} unconditionally and establishes
+non-divisibility along every arithmetic progression and superlinear index growth along
+every infinite divisibility chain.
+
+\begin{theorem}[Refutation of the OEIS A380487 conjecture]\label{thm:main}
+There is no positive integer $m$ such that $a(k) \mid a(k + m)$ for all $k \ge 1$
+\textup{(}\leandecl{oeis\_a380487}{6438}\textup{)}. Moreover:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2em]
+\item \emph{Arithmetic-progression failure}
+  \textup{(}\leandecl{infinitely\_many\_nondiv\_along\_ap}{6305}\textup{)}. For all
+  $m \ge 1$ and $k_0 \ge 1$, the set
+  $\{r \in \N : a(k_0 + r m) \nmid a(k_0 + (r + 1) m)\}$ is infinite. In particular, no
+  single residue class modulo any $m \ge 1$ is even eventually a divisibility chain.
+\item \emph{Superlinear chain growth}
+  \textup{(}\leandecl{divisibility\_chain\_superlinear}{6235}\textup{)}. There exists an
+  absolute constant $c_1 > 0$ such that for every strictly increasing function
+  $f : \N \to \N$ with $f(0) \ge 1$ and $a(f(r)) \mid a(f(r + 1))$ for all $r \ge 0$,
+  there exists $r_0 \in \N$ satisfying
+  \[
+    f(r) \ge c_1 \frac{r \log r}{(\log \log r)^4}
+    \qquad \text{for all } r \ge r_0.
+  \]
+\end{enumerate}
+\end{theorem}
+
+Theorem~\ref{thm:main} is deduced from the following unconditional superlinear lower bound
+on the number of records in $\mathcal{S}$ below the $K$-th primorial $P_K$.
+
+\begin{theorem}[Superlinear primorial record density]\label{thm:density}
+Every $n \in \mathcal{S}$ satisfies $\rad(n) = n$ and thus squarefree
+\textup{(}\leandecl{squarefree\_of\_S}{211}\textup{)}, the record set $\mathcal{S}$ is
+infinite \textup{(}\leandecl{infinite\_S}{4597}\textup{)}, the enumeration $a$ is strictly
+increasing on $\{k \in \N : k \ge 1\}$ \textup{(}\leandecl{a\_strictMono}{4666}\textup{)},
+and there exist an absolute constant $c_0 > 0$ and a threshold $K_0 \in \N$
+\textup{(}\leandecl{record\_count\_primorial\_lower}{4494}\textup{)} such that
+\[
+  |\mathcal{S} \cap [1, P_K)| \ge c_0 \frac{K \log K}{(\log \log K)^4}
+  \qquad \text{for all } K \ge K_0.
+\]
+\end{theorem}
+
+Thus across the typical multiplicative step $P_{K+1} / P_K = p_K \asymp K \log K$, the
+sequence A380487 inserts on average an unbounded, nearly logarithmic number of strict
+quotient records per added prime factor. Complementing Theorems~\ref{thm:main}
+and~\ref{thm:density}, we determine the sharp extremal order of $q(n)$ and prove that
+$\omega(a(k))$ diverges.
+
+\begin{theorem}[Sharp extremal order of $q(n)$]\label{thm:quotient}
+There exist absolute constants $C > 0$ and $c > 0$ such that:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2em]
+\item \emph{Universal upper bound} \textup{(}\leandecl{maxQuotient\_upper}{1045}\textup{)}.
+  For every integer $X \ge 16$ and every $n \in \mathcal{D}$ with $n \le X$,
+  \[
+    q(n) \le C \frac{X \log \log X}{(\log X)^2}.
+  \]
+\item \emph{Attainment along records}
+  \textup{(}\leandecl{maxQuotient\_sharp\_infinitely\_often}{4674}\textup{)}. For every
+  $X_0 \in \N$, there exists a record $n \in \mathcal{S}$ with $n \ge X_0$ such that
+  \[
+    q(n) \ge c \frac{n \log \log n}{(\log n)^2}.
+  \]
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Divergence of $\omega(a(k))$]\label{thm:omega}
+The prime-factor count diverges, $\omega(a(k)) \to \infty$ as $k \to \infty$
+\textup{(}\leandecl{omega\_tendsto\_atTop}{6067}\textup{)}: for every
+$r \in \N$ there exists $k_1 \in \N$ such that $\omega(a(k)) \ge r$ for all $k \ge k_1$.
+\end{theorem}
+
+Theorem~\ref{thm:omega} explains analytically why terms of A380487 resemble depleted
+primorials: every bounded prime-factor regime $\omega(n) \le r$ is eventually overtaken by
+near-primorial elements of $\mathcal{D}$ achieving much larger ratios $\rad(n) / \sopf(n)$.
+Even so, $\omega(a(k))$ lags behind $k$ by a nearly logarithmic factor, precluding
+fixed-shift divisibility.
+
+\subsection{Proof strategy and main difficulties}
+The entire argument avoids the prime number theorem, sieve theory, exponential sums, and
+computational reflection; its only prime-distribution inputs are Bertrand's postulate and
+elementary dyadic Chebyshev bounds derived from $\binom{2x}{x}$ and the primorial estimate
+$\prod_{p \le x} p \le 4^x$ (Erd\H{o}s~\cite{Erd32}). Three coupled analytic difficulties
+arise in proving Theorem~\ref{thm:density} by elementary means.
+
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2em]
+\item \emph{Many records per primorial step via equal-sum prime ladders.} Deleting a subset
+  $T \subseteq \{p_0, \ldots, p_{m-1}\}$ leaves $w = P_m / \prod_{r \in T} r$, which lies
+  in $\mathcal{D}$ whenever $M = S_m - \sum_{r \in T} r$ is squarefree, divides $P_m$, and
+  is coprime to $\prod_{r \in T} r$. By the near-primorial estimate
+  $q(n) S_m \le C_Q w$ with $C_Q = 10^6$ for $n \le w$ and $w \ge P_{\lfloor m/2 \rfloor}$
+  (Lemma~\ref{lem:near-prim}), any chain $w_0 < w_1 < \cdots < w_{R'}$ of such
+  $\mathcal{D}$-numbers with $w_{i+1} \ge (C_Q + 1) w_i$ and $\sopf(w_{i+1}) = M < S_m$
+  produces a distinct record $n_i \in \mathcal{S} \cap (w_i, w_{i+1}]$ in each interval
+  (Lemma~\ref{lem:extract}). Fixing a single target $M$ at index $m$, we work at the
+  sub-polynomial scale $y = 2^b$ with $b = 8 \ell^2$,
+  $\ell = \lfloor \log_2 \lfloor \log_2 K \rfloor \rfloor$, and $z = 2^{b/2} = \sqrt{y}$:
+  Markov's inequality and pigeonhole on consecutive primes in $(y, 2y]$ produce an even
+  gap $2 \le h_0 \le 20 b$ realized by $s = \lfloor y / (200 b^3) \rfloor$ strictly
+  ordered disjoint prime pairs $(r_i, r_i + h_0)$ (Lemma~\ref{lem:pairs}), while
+  residue-class pigeonhole on primes in $(z, 2z]$ modulo $h_0$ yields
+  $R' = \lfloor z / (400 h_0 b^3) \rfloor$ disjoint $h_0$-element blocks
+  $G_0, \ldots, G_{R'-1}$ whose sums are exact multiples of $h_0$
+  (Lemma~\ref{lem:blocks}). Writing $\sum_{\mu < \nu} \sum_{r \in G_\mu} r = d_\nu h_0$,
+  adjoining $\bigcup_{\mu < \nu} G_\mu$ while shifting the first $d_\nu$ pairs from
+  $r_i + h_0$ down to $r_i$ forms subsets $U_0, \ldots, U_{R'}$ of identical sum
+  $\Delta_1 = \sum_{i < s} (r_i + h_0)$ whose products climb by at least
+  $z^{h_0} \exp(-2 z h_0 / y) \ge y / 3 \ge C_Q + 1$ per step (Proposition~\ref{prop:ladder}).
+
+\item \emph{Cross-block cancellation of $C_*$ and $R'$.} Because the ladder $\{U_\nu\}$ is
+  fixed once for all $m \in (\lfloor K/3 \rfloor, K]$, the large baseline product
+  $C_* = \prod_{r \in U_0} r$ cancels identically between $w_{m_1, R'} C_* \le P_{m_1}$
+  and $P_{m_2} \le (w_{m_2, 0} + 1) K^{16 L} C_* (2z)^{h_0 R'}$ ($L = \lfloor \log_2 K \rfloor$).
+  Spacing indices by $\Delta_m = \lfloor h_0 R' b / L \rfloor + 1$ yields complete
+  disjointness since $h_0 R' \ge L^3$ dominates the Richert factor $K^{16 L}$. Multiplying
+  $\Omega(K / \Delta_m)$ blocks by $R'$ records per block then cancels $R'$ as well,
+  leaving $\Omega(K L / (h_0 b)) = \Omega(K \log K / (\log \log K)^4)$.
+
+\item \emph{Positive density of good primorial indices without logarithmic loss.} To force
+  the shared deficit $w = S_m - \Delta_1 - M$ into $[7, p_{m-1} + 6]$ for a two-regime
+  variant of Richert's decomposition~\cite{Ric49,Ric50} (Section~\ref{sec:richert}),
+  Section~\ref{sec:good} builds injective three-factor squarefree targets
+  $M = d_1 d_2 u_1$ with $d_1 \in [2^{8q}, 2^{9q})$ sieved along
+  $d_1 \equiv 1 \pmod{B_{\mathrm{mod}}}$
+  ($B_{\mathrm{mod}} = 2 \cdot 3 \cdot 5 \cdot 7 \cdot 11 \cdot 13 \cdot 17 \cdot 29
+  = 14{,}804{,}790$), $d_2$ prime in $(2^{10q}, 2^{11q+1}]$, and $u_1$ prime in a dyadic
+  window below $p_{\lfloor K/3 \rfloor}$ ($q = \lfloor L / 16 \rfloor$). The harmonic sum
+  $\sum 1 / d_1 \asymp L$ cancels the Chebyshev factor $1 / L$ in counting $u_1$, while
+  $\sum 1 / d_2 \ge 1 / 512$, producing $\Omega(S_K)$ distinct targets and hence
+  $\Omega(K)$ good indices.
+\end{enumerate}
+
+\section{Elementary Properties, Chebyshev Bounds, and Extremal Quotients}\label{sec:prelim}
+
+\subsection{Squarefreeness, record extraction, and divisibility chains}
+
+\begin{lemma}[Squarefreeness of records]\label{lem:sqfree}
+Every $n \in \mathcal{S}$ satisfies $\rad(n) = n$ and is therefore squarefree
+\textup{(}\leandecl{squarefree\_of\_S}{211}\textup{)}. In addition, no integer
+$n \in \mathcal{D}$ has exactly two distinct prime factors, i.e., $\omega(n) \ne 2$
+\textup{(}\leandecl{card\_primeFactors\_ne\_two\_of\_D}{215}\textup{)}.
+\end{lemma}
+
+\begin{proof}
+Let $n \in \mathcal{S}$, so $n \ge 2$ and $\sopf(n) \mid \rad(n)$. As $\rad(n)$ is the
+product of the distinct primes in $\mathcal{P}(n)$, we have
+$\mathcal{P}(\rad(n)) = \mathcal{P}(n)$, $\rad(n) \ge 2$ (since $\mathcal{P}(n)$ is
+nonempty), $\rad(n) \mid n$, and hence $\rad(n) \le n$. If $\rad(n) < n$, then
+$\rad(n) \in \mathcal{D}$ and $q(\rad(n)) = q(n)$, contradicting $q(\rad(n)) < q(n)$.
+Thus $n = \rad(n)$ is squarefree. If $\mathcal{P}(n) = \{p, r\}$ with distinct primes
+$p \ne r$, then $p + r \mid p r$; since $\gcd(p + r, p) = \gcd(r, p) = 1$, this implies
+$p + r \mid r$ and $p + r \le r$, impossible.
+\end{proof}
+
+\begin{lemma}[{Record extraction; \leandecl{exists\_record\_in\_Ioc}{259}}]\label{lem:extract}
+Suppose $w_1 < w_2$ are natural numbers with $w_2 \in \mathcal{D}$ and $q(n) < q(w_2)$ for
+every $n \in \mathcal{D}$ with $n \le w_1$. Then there exists $n_0 \in \mathcal{S}$ such
+that $w_1 < n_0 \le w_2$ and $q(w_2) \le q(n_0)$.
+\end{lemma}
+
+\begin{proof}
+The finite set $\mathcal{C} = \{n \in [2, w_2] : n \in \mathcal{D}\}$ is nonempty since
+$w_2 \in \mathcal{C}$. Set $q_{\max} = \max_{n \in \mathcal{C}} q(n) \ge q(w_2)$ and let
+$n_0$ be the least element of $\mathcal{C}$ with $q(n_0) = q_{\max}$. Then
+$n_0 \in \mathcal{D}$ and $n_0 \le w_2$. If $n_0 \le w_1$, the hypothesis yields
+$q(n_0) < q(w_2) \le q_{\max}$, a contradiction; thus $w_1 < n_0$. For any $m < n_0$ with
+$m \in \mathcal{D}$, we have $m \in \mathcal{C}$, so $q(m) \le q_{\max}$ and
+$q(m) \ne q_{\max}$ by minimality of $n_0$, giving $q(m) < q(n_0)$ and hence
+$n_0 \in \mathcal{S}$.
+\end{proof}
+
+\begin{lemma}[{Divisibility-chain barrier;
+  \leandecl{divisibility\_chain\_bound}{421}}]\label{lem:chain}
+Assume $\mathcal{S}$ is infinite, and let $f : \N \to \N$ be strictly increasing with
+$f(0) \ge 1$ and $a(f(r)) \mid a(f(r + 1))$ for all $r \ge 0$. Then for every $r \ge 0$,
+\[
+  \omega(a(f(r))) \ge r + 1, \qquad
+  a(f(r)) \ge P_{r+1}, \qquad
+  |\mathcal{S} \cap [1, P_{r+1})| < f(r).
+\]
+\end{lemma}
+
+\begin{proof}
+Because $\mathcal{S}$ is infinite and $f(t) \ge 1$, we have $a(f(t)) \in \mathcal{S}$ and
+$a(f(t)) < a(f(t + 1))$ for all $t \ge 0$. By induction on $t$, $\omega(a(f(0))) \ge 1$
+since $a(f(0)) \ge 2$; for the step $t \to t + 1$, $a(f(t)) \mid a(f(t + 1))$ implies
+$\mathcal{P}(a(f(t))) \subseteq \mathcal{P}(a(f(t + 1)))$, and equality is excluded
+because Lemma~\ref{lem:sqfree} gives $a(f(t)) = \rad(a(f(t)))$ and
+$a(f(t + 1)) = \rad(a(f(t + 1)))$ while $a(f(t)) < a(f(t + 1))$. Hence
+$\omega(a(f(t + 1))) \ge \omega(a(f(t))) + 1 \ge t + 2$.
+
+Listing any finite set $F$ of primes as $r_0 < r_1 < \cdots < r_{|F|-1}$, induction on
+$i$ gives $p_i \le r_i$ for all $i < |F|$, whence $\prod_{p \in F} p \ge P_K$
+(\leandecl{primorialIdx\_le\_prod\_primes}{356}) and $\sum_{p \in F} p \ge S_K$
+(\leandecl{primeSumIdx\_le\_sum\_primes}{388}) whenever $|F| \ge K$. Applying this to
+$F = \mathcal{P}(a(f(r)))$ with Lemma~\ref{lem:sqfree} yields
+$a(f(r)) = \rad(a(f(r))) \ge P_{r+1}$. Thus
+$\mathcal{S} \cap [1, P_{r+1}) \subseteq \mathcal{S} \cap [0, a(f(r)))$, and the latter
+has cardinality $f(r) - 1$ by definition of $a(f(r)) = \nth(\mathcal{S}, f(r) - 1)$, so
+$|\mathcal{S} \cap [1, P_{r+1})| \le f(r) - 1 < f(r)$.
+\end{proof}
+
+\subsection{Elementary dyadic Chebyshev and prime-index estimates}
+For $x \in \N$, define the dyadic prime set
+$\mathcal{P}_{\mathrm{dy}}(x) = \{p \text{ prime} : x < p \le 2x\}$
+(\leandecl{dyadicPrimes}{472}), along with $\pi(x) = |\{p \text{ prime} : p \le x\}|$
+and $L_2(x) = \lfloor \log_2 x \rfloor$ (setting $L_2(0) = 0$).
+
+\begin{lemma}[Elementary Chebyshev and prime-index bounds]\label{lem:chebyshev}
+The following inequalities hold unconditionally:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2em]
+\item For $x \ge 16{,}384$, $x \le 3 (L_2(2x) + 1) |\mathcal{P}_{\mathrm{dy}}(x)|$
+  \textup{(}\leandecl{dyadicPrimes\_card\_lower}{573}\textup{)}, and hence
+  $|\mathcal{P}_{\mathrm{dy}}(x)| \ge \lfloor x / (4 L_2(x)) \rfloor$
+  \textup{(}\leandecl{dyadicPrimes\_card\_ge\_div}{627}\textup{)}.
+\item For $x \ge 64$, $L_2(x) \pi(x) \le 8 x$
+  \textup{(}\leandecl{primes\_le\_card\_upper}{663}\textup{)}.
+\item For $m \ge 64$, $m L_2(m) \le 8 p_m$
+  \textup{(}\leandecl{nthPrime\_lower}{722}\textup{)}; and for $m \ge 1024$,
+  $p_m \le 24 m L_2(m)$ \textup{(}\leandecl{nthPrime\_upper}{739}\textup{)}.
+\item One has $m^2 L_2(m) \le 64 S_m$ for $m \ge 128$
+  \textup{(}\leandecl{primeSumIdx\_lower}{790}\textup{)}, $S_m \le 24 m^2 L_2(m)$ for
+  $m \ge 1024$ \textup{(}\leandecl{primeSumIdx\_upper}{837}\textup{)}, and
+  $3 S_h \le S_{3 h}$ \textup{(}\leandecl{three\_mul\_primeSumIdx\_le}{851}\textup{)} for
+  all $h \ge 0$.
+\item For $k \ge 0$, via \leandecl{primorialIdx\_ge\_half\_pow}{864},
+  \leandecl{two\_pow\_le\_primorialIdx}{880}, and
+  \leandecl{primorialIdx\_le\_four\_pow}{884},
+  \[
+    \lfloor k / 2 \rfloor^{\lfloor k / 2 \rfloor} \le P_k, \qquad
+    2^k \le P_k, \qquad
+    P_k \le 4^{p_k}.
+  \]
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) Following Erd\H{o}s~\cite{Erd32}, factor $\binom{2x}{x}$ for $x > 2$: no prime
+$p \in (2x / 3, x]$ divides $\binom{2x}{x}$, each prime $p \le \sqrt{2x}$ satisfies
+$p^{v_p(\binom{2x}{x})} \le 2x$, each prime $p \in (\sqrt{2x}, 2x / 3]$ has
+$v_p(\binom{2x}{x}) \le 1$ with product at most
+$\prod_{p \le 2x/3} p \le 4^{\lfloor 2x/3 \rfloor}$, and each
+$p \in \mathcal{P}_{\mathrm{dy}}(x)$ contributes at most $2x$. Together with
+$4^x < x \binom{2x}{x}$ ($x \ge 4$), this gives
+\[
+  2^{2x} = 4^x < x (2x)^{\lfloor \sqrt{2x} \rfloor}
+    4^{\lfloor 2x/3 \rfloor} (2x)^{|\mathcal{P}_{\mathrm{dy}}(x)|}.
+\]
+Setting $L = L_2(2x) + 1$ (so $2x < 2^L$) and taking base-$2$ exponents yields
+$2x < L (\lfloor \sqrt{2x} \rfloor + 1) + 2 \lfloor 2x / 3 \rfloor
++ L |\mathcal{P}_{\mathrm{dy}}(x)|$, whence
+$2x < 3 L (\lfloor \sqrt{2x} \rfloor + 1) + 3 L |\mathcal{P}_{\mathrm{dy}}(x)|$. Writing
+$b = L_2(x) \ge 14$, we have $L = b + 2$ and
+$\lfloor \sqrt{2x} \rfloor \le 2^{\lfloor (b+3)/2 \rfloor}$; step-$2$ induction gives
+$3(b + 3)(2^{\lfloor (b+3)/2 \rfloor} + 1) \le 2^b \le x$ for all $b \ge 14$, leaving
+$x \le 3 L |\mathcal{P}_{\mathrm{dy}}(x)| \le 4 b |\mathcal{P}_{\mathrm{dy}}(x)|$.
+
+(2) For $x \ge 64$, put $b = L_2(x) \ge 6$ and $s = \lfloor \sqrt{x} \rfloor$, so
+$2^{\lfloor b/2 \rfloor} \le s \le 2^{\lfloor (b+2)/2 \rfloor}$. At most $s$ primes lie in
+$[1, s]$, while the $c$ primes in $(s, x]$ satisfy
+$2^{\lfloor b/2 \rfloor c} \le \prod_{p \le x} p \le 4^x = 2^{2x}$, so
+$\lfloor b / 2 \rfloor c \le 2x$ and $b c \le 6x$ (as $b \le 3 \lfloor b / 2 \rfloor$ for
+$b \ge 6$). Step-$2$ induction yields $b \cdot 2^{\lfloor (b+2)/2 \rfloor} \le 2 \cdot 2^b
+\le 2x$, whence $b(s + c) \le 8x$.
+
+(3) Applying (2) to $x = p_m \ge m + 2 \ge 64$ (where $\pi(p_m) = m + 1$ and
+$L_2(p_m) \ge L_2(m)$) gives $m L_2(m) \le 8 p_m$. For $m \ge 1024$, let
+$b = L_2(m) \ge 10$ and $x = 12 m b \ge 16{,}384$. Then
+$2x = 24 m b < 2^{b+1} \cdot 2^{2b-2} = 2^{3b-1}$, so $L_2(2x) + 1 \le 3b - 1$, and (1)
+yields $12 m b \le 3(3b - 1) |\mathcal{P}_{\mathrm{dy}}(x)|$, forcing
+$\pi(2x) \ge |\mathcal{P}_{\mathrm{dy}}(x)| > m$ and therefore $p_m \le 2x = 24 m b$.
+
+(4) For $m \ge 128$, the $\lceil m / 2 \rceil \ge m / 2$ terms $p_i$ with
+$\lfloor m / 2 \rfloor \le i < m$ each satisfy
+$p_i \ge p_{\lfloor m/2 \rfloor} \ge m L_2(m) / 24$ by (3), yielding
+$m^2 L_2(m) \le 48 S_m \le 64 S_m$. The upper bound follows from $S_m \le m p_m$ and (3),
+and $S_{3h} = \sum_{i < h} (p_i + p_{h+i} + p_{2h+i}) \ge 3 S_h$ by monotonicity of $p_i$.
+
+(5) Each $p_i$ with $\lfloor k / 2 \rfloor \le i < k$ satisfies
+$p_i \ge i + 2 \ge \lfloor k / 2 \rfloor$ (with $0^0 = 1$), each $p_i \ge 2$, and
+$P_k \le \prod_{p \le p_k} p \le 4^{p_k}$.
+\end{proof}
+
+\subsection{Universal quotient upper bound}
+Set $C_Q = 10^6$ (\leandecl{cQuot}{912}).
+
+\begin{lemma}[{Near-primorial quotient bound;
+  \leandecl{quotient\_le\_near\_primorial}{919}}]\label{lem:near-prim}
+For every $m \ge 2^{20}$, every $w \ge P_{\lfloor m/2 \rfloor}$, and every
+$n \in \mathcal{D}$ with $n \le w$, one has $q(n) S_m \le C_Q w$.
+\end{lemma}
+
+\begin{proof}
+Since $n \in \mathcal{D}$ and $n \le w$, we have $q(n) \sopf(n) = \rad(n) \le n \le w$.
+
+\emph{Case 1:} $\omega(n) \ge \lfloor m / 16 \rfloor$. The prime-sum bound in
+Lemma~\ref{lem:chain} gives $\sopf(n) \ge S_{\lfloor m/16 \rfloor}$. By
+Lemma~\ref{lem:chebyshev}(4), $m \le 17 \lfloor m / 16 \rfloor$, and
+$L_2(m) \le 2 L_2(\lfloor m / 16 \rfloor)$ ($m \ge 2^{20}$),
+\[
+  S_m \le 24 m^2 L_2(m)
+      \le 24 \cdot 17^2 \cdot 2 \cdot \lfloor m / 16 \rfloor^2
+          L_2(\lfloor m / 16 \rfloor)
+      \le 24 \cdot 289 \cdot 128 \, S_{\lfloor m/16 \rfloor}
+      \le C_Q S_{\lfloor m/16 \rfloor},
+\]
+as $24 \cdot 289 \cdot 128 = 887{,}808 \le 10^6$. Hence
+$q(n) S_m \le C_Q q(n) \sopf(n) = C_Q \rad(n) \le C_Q w$.
+
+\emph{Case 2:} $\omega(n) < \lfloor m / 16 \rfloor$. If $\sopf(n) \ge S_m$, then
+$q(n) S_m \le q(n) \sopf(n) \le w \le C_Q w$. Otherwise $\sopf(n) < S_m$, so every prime
+$p \mid n$ is at most $\sopf(n) < S_m$ and $\rad(n) \le S_m^{\lfloor m/16 \rfloor}$. With
+$b = L_2(m) \ge 20$, we have $24 b \le 2^b \le m$, so $S_m \le m^3 < 2^{3(b+1)}$, while
+$\lfloor \lfloor m / 2 \rfloor / 2 \rfloor \ge 2^{b-3}$. Since $6(b + 1) \le 7(b - 3)$ and
+$7(\lfloor m / 16 \rfloor + 1) \le 2 \lfloor \lfloor m / 2 \rfloor / 2 \rfloor$, it
+follows that
+$3(b + 1)(\lfloor m / 16 \rfloor + 1)
+\le (b - 3) \lfloor \lfloor m / 2 \rfloor / 2 \rfloor$, and Lemma~\ref{lem:chebyshev}(5)
+gives $q(n) S_m \le \rad(n) S_m \le S_m^{\lfloor m/16 \rfloor + 1}
+\le P_{\lfloor m/2 \rfloor} \le w \le C_Q w$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:quotient}\textup{(1)}]
+Set $K_1 = 2^{20}$ and $X_1 = \max(16, P_{K_1})$. For all $X \ge 16$, one has
+$\log \log X \ge \log \log 16 > 0$, since $(5 / 6)^6 e \le e^{-1} e = 1$ gives
+$e \le (6 / 5)^6 = 46{,}656 / 15{,}625 < 3$ and hence $\log 16 \ge \log 3 > 1$. For
+$16 \le X < X_1$, the trivial bound $q(n) \le n \le X$ suffices with
+$C_{\mathrm{small}} = (\log X_1)^2 / \log \log 16 + 1$.
+
+For $X \ge X_1$, let $j$ be least with $X < P_j$ and set $m = j - 1 \ge K_1$, so
+$P_m \le X < P_{m+1}$. Lemma~\ref{lem:near-prim} with $w = X \ge P_m \ge P_{\lfloor m/2 \rfloor}$
+yields $q(n) S_m \le C_Q X$. By Lemma~\ref{lem:chebyshev}(3),(5), $X \le 4^{p_{m+1}}$ with
+$p_{m+1} \le 48 m L_2(m)$ and $\log 4 \le 2$, so $\log X \le 96 m L_2(m)$. Conversely,
+$2^m \le P_m \le X$ and $\log 2 \ge 1 / 4$ give $m \le 4 \log X$, whence
+$L_2(m) \log 2 \le \log m \le \log \log X + \log 4 \le 2 \log \log X$ (as
+$\log \log X \ge 2$ for $m \ge 2^{20}$). Using $m^2 L_2(m) \le 64 S_m$ and
+$9216 \le 10{,}000$, we obtain
+\[
+  (\log X)^2 \le 9216 \, m^2 L_2(m)^2
+             \le \frac{64 \cdot 20{,}000}{\log 2} \, S_m \log \log X.
+\]
+Multiplying by $q(n)$ gives
+$q(n) (\log X)^2 \le (64 \cdot 20{,}000 \, C_Q / \log 2) X \log \log X$, so taking
+$C = \max(C_{\mathrm{small}}, 64 \cdot 20{,}000 \, C_Q / \log 2 + 1)$ concludes the proof.
+\end{proof}
+
+\section{Equal-Sum Climbing-Product Ladders of Prime Subsets}\label{sec:ladder}
+
+We next construct large families of prime subsets sharing a common sum whose products grow
+at a controlled geometric rate.
+
+\begin{lemma}[{Bounded-gap disjoint prime pairs;
+  \leandecl{exists\_disjoint\_prime\_pairs}{1223}}]\label{lem:pairs}
+Let $b \ge 32$, $y = 2^b$, and $s = \lfloor y / (200 b^3) \rfloor$. There exist an even
+integer $h_0$ with $2 \le h_0 \le 20 b$ and integers $r_0, \ldots, r_{s-1}$ such that for
+every $0 \le i < s$, both $r_i$ and $r_i + h_0$ are primes with
+$y < r_i < r_i + h_0 \le 2y$, and for all $0 \le i < j < s$, one has $r_i + h_0 < r_j$.
+\end{lemma}
+
+\begin{proof}
+Since $y = 2^b \ge 2^{32} \ge 16{,}384$ and $L_2(y) = b$, Lemma~\ref{lem:chebyshev}(1)
+gives $|\mathcal{P}_{\mathrm{dy}}(y)| \ge \lfloor y / (4b) \rfloor$. List
+$\mathcal{P}_{\mathrm{dy}}(y)$ in increasing order as $q_0 < q_1 < \cdots < q_{P-1}$ and
+form the $t = \lfloor P / 2 \rfloor$ disjoint consecutive pairs $(q_{2k}, q_{2k+1})$ for
+$0 \le k < t$, with positive even gaps $g_k = q_{2k+1} - q_{2k}$. As $200 b^3 \le 2^b = y$
+for $b \ge 32$, we have $y \le 10 b t$ and $t \ge 1$. Since $q_{2k+1} < q_{2(k+1)}$, the
+gaps telescope to $\sum_{k=0}^{t-1} g_k \le q_{2t-1} - y \le y$. Partition
+$\{0, \ldots, t - 1\}$ into $T_{\mathrm{small}} = \{k : g_k \le 20 b\}$ and
+$T_{\mathrm{big}} = \{k : g_k > 20 b\}$. Then
+$20 b |T_{\mathrm{big}}| \le \sum_{k \in T_{\mathrm{big}}} g_k \le y$ and
+$20 b t \ge 2y$, so $20 b |T_{\mathrm{small}}| = 20 b (t - |T_{\mathrm{big}}|) \ge y$.
+Each $k \in T_{\mathrm{small}}$ has $g_k \in H = \{2, 4, \ldots, 20 b\}$, where
+$|H| = 10 b$. Since
+\[
+  20 b \cdot |H| s = 200 b^2 s \le 200 b^3 s \le y \le 20 b |T_{\mathrm{small}}|,
+\]
+we have $|H| s \le |T_{\mathrm{small}}|$, so by pigeonhole some $h_0 \in H$ has fiber
+$F = \{k \in T_{\mathrm{small}} : g_k = h_0\}$ of size $|F| \ge s$. Sorting $F$ as
+$k_0 < k_1 < \cdots$ and setting $r_i = q_{2 k_i}$ ($0 \le i < s$) gives
+$r_i + h_0 = q_{2 k_i + 1} \in \mathcal{P}_{\mathrm{dy}}(y)$ and
+$r_i + h_0 = q_{2 k_i + 1} < q_{2 k_j} = r_j$ for all $0 \le i < j < s$.
+\end{proof}
+
+\begin{lemma}[{Residue-aligned prime blocks;
+  \leandecl{exists\_residue\_prime\_blocks}{1414}}]\label{lem:blocks}
+Let $c \ge 64$ and $2 \le h_0 \le 40 c$. Put $b = 2c$, $z = 2^c$, and
+$R' = \lfloor z / (400 h_0 b^3) \rfloor$. Then $R' \ge 1$, and there exist $R'$ pairwise
+disjoint subsets $G_0, \ldots, G_{R'-1} \subseteq \mathcal{P}_{\mathrm{dy}}(z)$ with
+$|G_\nu| = h_0$ and $h_0 \mid \sum_{r \in G_\nu} r$ for every $0 \le \nu < R'$.
+\end{lemma}
+
+\begin{proof}
+Since $400 h_0 b^3 \le 400 (40 c)(8 c^3) = 128{,}000 \, c^4 \le 2^c = z$ for all
+$c \ge 64$, we have $R' \ge 1$. Lemma~\ref{lem:chebyshev}(1) yields
+$|\mathcal{P}_{\mathrm{dy}}(z)| \ge \lfloor z / (4c) \rfloor = \lfloor z / (2b) \rfloor$,
+and $h_0 \le 20 b$ gives
+$h_0 (h_0 R')(2b) \le (400 b^3)(h_0 R') = (400 h_0 b^3) R' \le z$, hence
+$h_0 (h_0 R') \le |\mathcal{P}_{\mathrm{dy}}(z)|$. Pigeonholing $r \mapsto r \bmod h_0$ on
+$\mathcal{P}_{\mathrm{dy}}(z)$ produces a residue $\rho \in \{0, \ldots, h_0 - 1\}$ whose
+fiber $A = \{r \in \mathcal{P}_{\mathrm{dy}}(z) : r \equiv \rho \pmod{h_0}\}$ has
+$|A| \ge h_0 R'$. Partitioning the first $h_0 R'$ sorted elements of $A$ into $R'$
+consecutive blocks $G_0, \ldots, G_{R'-1}$ of size $h_0$ yields pairwise disjointness and
+$\sum_{r \in G_\nu} r \equiv h_0 \rho \equiv 0 \pmod{h_0}$.
+\end{proof}
+
+\begin{proposition}[Equal-sum climbing-product ladder]\label{prop:ladder}
+Let $c \ge 64$, $b = 2c$, $z = 2^c$, and $y = 2^b = z^2$
+\textup{(}\leandecl{exists\_equal\_sum\_prime\_ladder}{1538}\textup{)}. There exist integers
+$h_0, R', \Delta_1, C_*$, finite prime sets
+$P_{\mathrm{add}} \subseteq \mathcal{P}_{\mathrm{dy}}(z)$ and
+$P_{\mathrm{pairs}} \subseteq \mathcal{P}_{\mathrm{dy}}(y)$, and subsets
+$U_0, \ldots, U_{R'} \subseteq P_{\mathrm{add}} \cup P_{\mathrm{pairs}}$ such that:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2em]
+\item $2 \le h_0 \le 20 b$, $R' = \lfloor z / (400 h_0 b^3) \rfloor \ge 1$,
+  $400 b^3 |P_{\mathrm{add}}| \le z$, and $100 b^3 |P_{\mathrm{pairs}}| \le y$.
+\item $\Delta_1 \le 2 y^2$, $C_* > 0$, and for every $0 \le \nu \le R'$,
+  $\sum_{r \in U_\nu} r = \Delta_1$ and $|U_\nu| \le 2y$.
+\item $\prod_{r \in U_0} r = C_*$, $\prod_{r \in U_{R'}} r \le C_* (2z)^{h_0 R'}$, and
+  $(C_Q + 1) \prod_{r \in U_\nu} r \le \prod_{r \in U_{\nu+1}} r$ for every
+  $0 \le \nu < R'$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Apply Lemma~\ref{lem:pairs} at $b = 2c \ge 128$ to obtain $h_0 \in [2, 20 b]$ and
+$r_0, \ldots, r_{s-1}$ with $s = \lfloor y / (200 b^3) \rfloor$, and apply
+Lemma~\ref{lem:blocks} to obtain $G_0, \ldots, G_{R'-1} \subseteq \mathcal{P}_{\mathrm{dy}}(z)$.
+For $0 \le \nu \le R'$, set
+\[
+  E_\nu = \sum_{\mu=0}^{\nu-1} \sum_{r \in G_\mu} r, \qquad
+  d_\nu = \frac{E_\nu}{h_0} \in \N.
+\]
+Then $d_0 = 0$ and $d_\nu$ is nondecreasing. Since each $r \in G_\mu$ satisfies $r \le 2z$
+and $|G_\mu| = h_0$, we have $E_{R'} \le 2z (h_0 R')$ and $400 b^3 (h_0 R') \le z$, whence
+$200 b^3 E_{R'} \le z^2 = y$ and $d_\nu \le d_{R'} \le E_{R'} \le s$ for all
+$\nu \le R'$. Moreover, for $\nu < R'$,
+$(d_{\nu+1} - d_\nu) h_0 = \sum_{r \in G_\nu} r \le 2z h_0$, so $d_{\nu+1} - d_\nu \le 2z$.
+
+Set $P_{\mathrm{add}} = \bigcup_{\mu < R'} G_\mu$ (size $h_0 R'$) and
+$P_{\mathrm{pairs}} = \{r_i : i < s\} \cup \{r_i + h_0 : i < s\}$ (size $2s$), and for
+$0 \le \nu \le R'$ define
+\[
+  U_\nu = \Bigl(\bigcup_{\mu=0}^{\nu-1} G_\mu\Bigr)
+    \cup \{r_i : 0 \le i < d_\nu\}
+    \cup \{r_i + h_0 : d_\nu \le i < s\}.
+\]
+As $2z < y$ and $r_i + h_0 < r_j$ for $i < j < s$, the three pieces are pairwise disjoint.
+Putting $\Delta_1 = \sum_{i=0}^{s-1} (r_i + h_0) \le 2 s y \le 2 y^2$ and
+$C_* = \prod_{i=0}^{s-1} (r_i + h_0) > 0$, we obtain
+\[
+  \sum_{r \in U_\nu} r
+    = d_\nu h_0 + \sum_{i=0}^{d_\nu - 1} r_i + \sum_{i=d_\nu}^{s-1} (r_i + h_0)
+    = \Delta_1,
+\]
+together with $|U_\nu| \le |P_{\mathrm{add}}| + |P_{\mathrm{pairs}}| \le z + y \le 2y$,
+$\prod_{r \in U_0} r = C_*$, and $\prod_{r \in U_{R'}} r \le C_* (2z)^{h_0 R'}$ (since
+$r_i \le r_i + h_0$).
+
+Finally, fix $0 \le \nu < R'$. Canceling the common positive factors
+$\prod_{\mu < \nu} \prod_{r \in G_\mu} r$, $\prod_{i < d_\nu} r_i$, and
+$\prod_{d_{\nu+1} \le i < s} (r_i + h_0)$ between $\prod_{r \in U_\nu} r$ and
+$\prod_{r \in U_{\nu+1}} r$ reduces the step bound to
+\[
+  (C_Q + 1) \prod_{i=d_\nu}^{d_{\nu+1}-1} (r_i + h_0)
+    \le \Bigl(\prod_{r \in G_\nu} r\Bigr) \prod_{i=d_\nu}^{d_{\nu+1}-1} r_i.
+\]
+For each $i \in [d_\nu, d_{\nu+1})$, $r_i > y$ gives
+$r_i + h_0 \le (1 + h_0 / y) r_i \le e^{h_0 / y} r_i$. Since
+$(d_{\nu+1} - d_\nu) h_0 \le (2z)(40 c) = 80 c z \le z^2 = y$ for $c \ge 64$, multiplying
+over $i \in [d_\nu, d_{\nu+1})$ yields
+\[
+  \prod_{i=d_\nu}^{d_{\nu+1}-1} (r_i + h_0)
+    \le \exp\!\left(\frac{(d_{\nu+1} - d_\nu) h_0}{y}\right)
+        \prod_{i=d_\nu}^{d_{\nu+1}-1} r_i
+    \le e \prod_{i=d_\nu}^{d_{\nu+1}-1} r_i
+    \le 3 \prod_{i=d_\nu}^{d_{\nu+1}-1} r_i.
+\]
+Meanwhile $h_0 \ge 2$ implies
+$\prod_{r \in G_\nu} r \ge z^{h_0} \ge z^2 = y \ge 2^{128} \ge 3 (C_Q + 1) = 3{,}000{,}003$,
+giving the required factor $C_Q + 1$.
+\end{proof}
+
+\section{Two-Regime Richert Prime Subset-Sum Decomposition}\label{sec:richert}
+
+To represent the shared deficit $w = S_m - \Delta_1 - M \in [7, p_{m-1} + 6]$ using only
+$O(\log K)$ primes avoiding $\mathcal{P}(M) \cup P_{\mathrm{add}} \cup P_{\mathrm{pairs}}$,
+we combine Richert's interval-extension step~\cite{Ric49,Ric50} across dyadic blocks with
+a greedy quarter-halving descent.
+
+Define $B_{\mathrm{base}} = \{2, 3, 5, 7, 11, 13, 17, 29\}$ (\leandecl{basePrimes}{1894})
+and $B_{\mathrm{mod}} = \prod_{p \in B_{\mathrm{base}}} p = 14{,}804{,}790$
+(\leandecl{baseMod}{1896}). Whenever subset sums of a finite set $A \subseteq \N$ cover
+$[7, B]$ and $q \notin A$ satisfies $q + 6 \le B$, subset sums of $A \cup \{q\}$ cover
+$[7, B + q]$, since every $n \in [B + 1, B + q]$ satisfies $7 \le n - q \le B$. Because
+subset sums of $\{2, 3, 5, 7, 11\}$ cover $[7, 21]$, adjoining $q = 13$ ($19 \le 21$),
+$q = 17$ ($23 \le 34$), and $q = 29$ ($35 \le 51$) shows that subset sums of
+$B_{\mathrm{base}}$ cover $[7, 80]$ (\leandecl{basePrimes\_subset\_sum}{1934}).
+
+\begin{lemma}[{Dyadic Richert cover;
+  \leandecl{dyadic\_richert\_cover}{1969}}]\label{lem:richert-dyad}
+Let $j_{\max} \ge 5$ and let $F_{\mathrm{bad}} \subseteq \N$ be a finite set disjoint from
+$B_{\mathrm{base}}$ such that $|\mathcal{P}_{\mathrm{dy}}(2^j) \setminus F_{\mathrm{bad}}| \ge 2$
+for all $5 \le j \le j_{\max}$ and
+$|\mathcal{P}_{\mathrm{dy}}(2^{j_{\max}}) \setminus F_{\mathrm{bad}}| \ge 6$. Then every
+integer $n \in [7, 4 \cdot 2^{j_{\max}+1}]$ is of the form $\sum_{p \in F} p$ for a set $F$
+of primes with $|F| \le 14 + 2 j_{\max}$ and $p \le 2^{j_{\max}+1}$,
+$p \notin F_{\mathrm{bad}}$ for all $p \in F$.
+\end{lemma}
+
+\begin{proof}
+By induction on $j \in [5, j_{\max}]$ we build a prime set $A_j$ disjoint from
+$F_{\mathrm{bad}}$ consisting of primes $\le 2^j$, with $|A_j| \le 8 + 2(j - 5)$, whose
+subset sums cover $[7, B_j]$ for some $B_j \ge 2^{j+1} + 6$. For $j = 5$, take
+$A_5 = B_{\mathrm{base}}$ and $B_5 = 80 \ge 70 = 2^6 + 6$. For $j \to j + 1$, pick
+distinct $q_1, q_2 \in \mathcal{P}_{\mathrm{dy}}(2^j) \setminus F_{\mathrm{bad}}$; both
+lie in $(2^j, 2^{j+1}]$ (hence outside $A_j$ and $\le B_j - 6$), extending coverage to
+$B_j + q_1 + q_2 \ge (2^{j+1} + 6) + 2^j + 2^j = 2^{j+2} + 6$. At $j = j_{\max}$, adjoin
+six distinct primes in $\mathcal{P}_{\mathrm{dy}}(2^{j_{\max}}) \setminus F_{\mathrm{bad}}$
+to $A_{j_{\max}}$: each lies in $(2^{j_{\max}}, 2^{j_{\max}+1}]$ and satisfies
+$q \le B_{j_{\max}} - 6$, extending coverage to
+$B_{j_{\max}} + 6 \cdot 2^{j_{\max}} \ge 4 \cdot 2^{j_{\max}+1} + 6$ with total size at
+most $6 + 8 + 2(j_{\max} - 5) \le 14 + 2 j_{\max}$.
+\end{proof}
+
+\begin{lemma}[{Greedy quarter-halving descent;
+  \leandecl{greedy\_richert\_reduce}{2068}}]\label{lem:greedy}
+Let $B_0 \ge 14$, $k \ge 0$, $7 \le w < 2^k B_0$, and let $F_{\mathrm{bad}} \subseteq \N$
+be finite. Assume that for every $u \in (B_0, w]$ and every finite set $A$ with
+$|A| \le 3k$, there exists a prime $q \in \mathcal{P}_{\mathrm{dy}}(\lfloor u / 4 \rfloor)$
+with $q \notin F_{\mathrm{bad}} \cup A$. Then there exist a finite prime set $G$ disjoint
+from $F_{\mathrm{bad}}$ and an integer $w' \in [7, B_0]$ such that $|G| \le 3k$,
+$\lfloor B_0 / 4 \rfloor < q \le \lfloor w / 2 \rfloor$ for all $q \in G$, and
+$w = w' + \sum_{q \in G} q$.
+\end{lemma}
+
+\begin{proof}
+Induct on $k$. For $k = 0$, $w < B_0$ and $G = \emptyset$ suffices. For $k + 1$, execute
+up to three greedy steps: while the current remainder $u$ exceeds $B_0$, select
+$q \in \mathcal{P}_{\mathrm{dy}}(\lfloor u / 4 \rfloor)$ outside $F_{\mathrm{bad}}$ and
+the (at most two) primes already picked in this round, and replace $u$ by $u - q$. Since
+$\lfloor u / 4 \rfloor < q \le 2 \lfloor u / 4 \rfloor \le u / 2$, we have
+$q > \lfloor B_0 / 4 \rfloor$, $u - q \ge u / 2 > 7$, and $4(u - q) \le 3u$. If any of the
+three steps enters $[7, B_0]$, stop; otherwise, after choosing distinct $q_1, q_2, q_3$,
+the remainder $w_3$ satisfies $64 w_3 \le 27 w < 27 \cdot 2^{k+1} B_0 < 64 \cdot 2^k B_0$,
+so $w_3 < 2^k B_0$. Applying the induction hypothesis to $w_3$ and
+$F_{\mathrm{bad}}' = F_{\mathrm{bad}} \cup \{q_1, q_2, q_3\}$ (adjoining
+$\{q_1, q_2, q_3\}$ to $A$ so $|A'| \le 3(k + 1)$) produces $G'$ of size $\le 3k$ disjoint
+from $F_{\mathrm{bad}}'$, and $G = G' \cup \{q_1, q_2, q_3\}$ has size $\le 3(k + 1)$.
+\end{proof}
+
+\begin{proposition}[{Shared-deficit decomposition;
+  \leandecl{exists\_richert\_shared}{2189}}]\label{prop:richert}
+Let $K \in \N$ with $L = L_2(K) \ge 64$, let $c \ge 64$ satisfy $2c \le L$ and
+$640 L c \le 2^{\lfloor c/2 \rfloor}$, and let $\lfloor K / 3 \rfloor < m \le K$. Suppose
+$P_{\mathrm{add}} \subseteq \mathcal{P}_{\mathrm{dy}}(2^c)$ and
+$P_{\mathrm{pairs}} \subseteq \mathcal{P}_{\mathrm{dy}}(2^{2c})$ satisfy
+$400 (2c)^3 |P_{\mathrm{add}}| \le 2^c$ and
+$100 (2c)^3 |P_{\mathrm{pairs}}| \le 2^{2c}$, and let $F_M \subseteq \N$ be finite with
+$|F_M| \le 3L$, $F_M \cap B_{\mathrm{base}} = \emptyset$, and
+$|\mathcal{P}_{\mathrm{dy}}(2^j) \setminus F_M| \ge 2$ for all
+$5 \le j \le \lfloor c / 2 \rfloor$. Then every $w \in [7, p_{m-1} + 6]$ equals
+$\sum_{r \in T} r$ for a finite set $T$ of primes $< p_{m-1}$, disjoint from
+$F_M \cup P_{\mathrm{add}} \cup P_{\mathrm{pairs}}$, with $|T| \le 8L$ and
+$\prod_{r \in T} r \le K^{16 L}$.
+\end{proposition}
+
+\begin{proof}
+Put $j_{\max} = \lfloor c / 2 \rfloor$, $b = 2c$, $z = 2^c$, $y = 2^b$,
+$B_0 = 4 \cdot 2^{j_{\max}+1}$, and
+$F_{\mathrm{bad}} = F_M \cup P_{\mathrm{add}} \cup P_{\mathrm{pairs}}$. Because
+$2^{j_{\max}+1} < z < y$, $F_{\mathrm{bad}}$ agrees with $F_M$ on $[1, 2^{j_{\max}+1}]$,
+and at $j = j_{\max}$ Lemma~\ref{lem:chebyshev}(1) with $640 L c \le 2^{j_{\max}}$ yields
+$|\mathcal{P}_{\mathrm{dy}}(2^{j_{\max}})| \ge 3L + 6 \ge |F_M| + 6$, meeting all
+hypotheses of Lemma~\ref{lem:richert-dyad}.
+
+By Lemma~\ref{lem:chebyshev}(3), $p_{m-1} + 6 \le 24 K L + 6 < K^2 < 2^{2L+2} \le 2^{k_*} B_0$
+with $k_* = 2L + 2$. For any $u \in (B_0, w]$ and $|A| \le 3 k_* = 6L + 6$, let
+$x = \lfloor u / 4 \rfloor \ge 2^{j_{\max}+1} \ge 16{,}384$ and
+$d = L_2(x) \ge j_{\max} + 1$. Lemma~\ref{lem:chebyshev}(1) gives
+$|\mathcal{P}_{\mathrm{dy}}(x)| \ge \lfloor x / (4d) \rfloor$, whereas the excluded primes
+in $\mathcal{P}_{\mathrm{dy}}(x)$ satisfy: (i) $|F_M| + |A| \le 10 L < \lfloor x / (16 d) \rfloor$
+(via $640 L c \le 2^{j_{\max}}$ when $d \le b$ and $320 L d < 2^d \le x$ when $d > b$);
+(ii) $|\mathcal{P}_{\mathrm{dy}}(x) \cap P_{\mathrm{add}}| \le \lfloor x / (16 d) \rfloor$
+(zero when $2x \le z$, bounded via $400 b^3 |P_{\mathrm{add}}| \le z < 2x$ when
+$d \le b^2$, and via $16 z d < 2^d \le x$ when $d > b^2$); and
+(iii) $|\mathcal{P}_{\mathrm{dy}}(x) \cap P_{\mathrm{pairs}}| \le \lfloor x / (16 d) \rfloor$
+similarly. Hence Lemma~\ref{lem:greedy} produces $G$ of size $\le 6L + 6$ with primes in
+$(2^{j_{\max}+1}, \lfloor w / 2 \rfloor]$ and $w' \in [7, B_0]$, and
+Lemma~\ref{lem:richert-dyad} produces $F$ of size $\le 14 + c$ with primes
+$\le 2^{j_{\max}+1}$ summing to $w'$. Disjointness holds by range separation, and
+$T = F \cup G$ satisfies $\sum_{r \in T} r = w$, $|T| \le 6L + c + 20 \le 8L$,
+$r < p_{m-1}$ (and $r < K^2$) for all $r \in T$, and $\prod_{r \in T} r \le K^{16 L}$.
+\end{proof}
+
+\section{Positive Density of Good Primorial Indices}\label{sec:good}
+
+Given a finite prime set $P_{\mathrm{pool}}$ and $j_{\max} \ge 5$, call $d \in \N$
+\emph{$(P_{\mathrm{pool}}, j_{\max})$-good} (\leandecl{isGoodD1}{2657}) if
+$\gcd(d, B_{\mathrm{mod}}) = 1$, $d$ is squarefree, no $r \in P_{\mathrm{pool}}$ divides
+$d$, and $|\{r \in \mathcal{P}_{\mathrm{dy}}(2^j) : r \nmid d\}| \ge 2$ for every
+$5 \le j \le j_{\max}$.
+
+\begin{lemma}[{Dyadic density of good factors;
+  \leandecl{goodD1\_dyadic\_card}{2662}}]\label{lem:good-d1}
+Let $a \ge 64$, $j_{\max} \ge 5$, and let $P_{\mathrm{pool}}$ consist of primes $\ge 30$
+with $\sum_{r \in P_{\mathrm{pool}}} 1 / r \le 1 / 8$,
+$|P_{\mathrm{pool}}| \le 2^{\lfloor a/2 \rfloor}$, and
+$3 j_{\max} \le 2^{\lfloor a/2 \rfloor}$. Then $[2^a, 2^{a+1})$ contains at least
+$\lfloor 2^a / (8 B_{\mathrm{mod}}) \rfloor$ integers that are
+$(P_{\mathrm{pool}}, j_{\max})$-good.
+\end{lemma}
+
+\begin{proof}
+Put $t_0 = \lfloor 2^a / B_{\mathrm{mod}} \rfloor + 1$ and
+$N = \lfloor 2^a / (2 B_{\mathrm{mod}}) \rfloor$. For every $t \in I = [t_0, t_0 + N)$,
+$d(t) = B_{\mathrm{mod}} t + 1$ lies in $[2^a, 2^{a+1})$ with
+$\gcd(d(t), B_{\mathrm{mod}}) = 1$, and any $d > 0$ coprime to $B_{\mathrm{mod}}$ divides
+$d(t)$ for at most $\lfloor N / d \rfloor + 1$ indices $t \in I$
+(\leandecl{card\_filter\_dvd\_prog}{2573}). Set $s_{\max} = 2^{\lfloor a/2 \rfloor + 1}$,
+so $2^{a+1} \le s_{\max}^2$ and $64 s_{\max} \le N$ (as $a \ge 64$ and
+$2 B_{\mathrm{mod}} < 2^{25}$). Union-bounding the three failure events on $I$:
+\begin{itemize}[leftmargin=1.8em]
+\item \emph{Non-squarefree $d(t)$:} any prime $p$ with $p^2 \mid d(t)$ lies outside
+  $B_{\mathrm{base}}$, so $19 \le p \le s_{\max}$, $\gcd(p^2, B_{\mathrm{mod}}) = 1$, and
+  summing $N / p^2 + 1$ gives at most
+  $N \sum_{n=17}^{s_{\max}} n^{-2} + s_{\max} \le N / 16 + s_{\max}$ indices.
+\item \emph{Divisible by some $r \in P_{\mathrm{pool}}$:} each $r \in P_{\mathrm{pool}}$ is
+  prime and $\ge 30$, hence coprime to $B_{\mathrm{mod}}$, contributing at most
+  $N \sum_{r \in P_{\mathrm{pool}}} r^{-1} + |P_{\mathrm{pool}}| \le N / 8 + s_{\max}$
+  indices.
+\item \emph{Failing at some $j \in [5, j_{\max}]$:} every $\mathcal{P}_{\mathrm{dy}}(2^j)$
+  ($j \ge 5$) contains three distinct primes $q_1 < q_2 < q_3$
+  (\leandecl{exists\_three\_dyadic\_primes}{2502}: explicit triples for $5 \le j \le 13$
+  and Lemma~\ref{lem:chebyshev}(1) for $j \ge 14$). If fewer than two primes of
+  $\mathcal{P}_{\mathrm{dy}}(2^j)$ avoid dividing $d(t)$, one of
+  $q_1 q_2, q_1 q_3, q_2 q_3$ (each $> 4^j$ and coprime to $B_{\mathrm{mod}}$) divides
+  $d(t)$, contributing at most $\sum_{j=5}^{j_{\max}} (3 N / 4^j + 3) \le N / 256 + s_{\max}$
+  indices.
+\end{itemize}
+Since $(1 / 16 + 1 / 8 + 1 / 256 + 3 / 64) N < N / 2$, at least
+$\lceil N / 2 \rceil \ge \lfloor 2^a / (8 B_{\mathrm{mod}}) \rfloor$ indices $t \in I$
+produce distinct $(P_{\mathrm{pool}}, j_{\max})$-good integers $d(t) \in [2^a, 2^{a+1})$.
+\end{proof}
+
+\begin{proposition}[{Positive density of good primorial indices;
+  \leandecl{exists\_good\_indices}{2963}}]\label{prop:good}
+Set $C_{\mathrm{good}} = 19{,}327{,}352{,}832 \, B_{\mathrm{mod}}$
+\textup{(}\leandecl{cGoodDen}{2957}\textup{)}. Let $K \in \N$ with $L = L_2(K) \ge 400$
+and $c \ge 64$ satisfy $4c \le \lfloor L / 16 \rfloor$. Suppose $P_{\mathrm{pool}}$
+consists of primes $r \in [30, 2 \cdot 2^{2c}]$ with
+$\sum_{r \in P_{\mathrm{pool}}} 1 / r \le 1 / 8$ and
+$|P_{\mathrm{pool}}| \le 2 \cdot 2^{2c}$, and let $\Delta_1 \le 2 (2^{2c})^2$. Then there
+exists $\mathcal{G} \subseteq (\lfloor K / 3 \rfloor, K]$ with
+$K \le C_{\mathrm{good}} |\mathcal{G}|$ such that every $m \in \mathcal{G}$ admits a
+squarefree integer $M \ge 2$ satisfying:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2em]
+\item Every prime $r \mid M$ satisfies $r < p_{\lfloor K/3 \rfloor}$,
+  $r \notin P_{\mathrm{pool}}$, and $r \notin B_{\mathrm{base}}$.
+\item For every $5 \le j \le \lfloor c / 2 \rfloor$,
+  $|\mathcal{P}_{\mathrm{dy}}(2^j) \setminus \mathcal{P}(M)| \ge 2$.
+\item $M + \Delta_1 + 7 \le S_m$ and $7 \le S_m - \Delta_1 - M \le p_{m-1} + 6$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Set $q_0 = \lfloor L / 16 \rfloor \ge 25$ and $j_{\max} = \lfloor c / 2 \rfloor$. Let
+$\mathcal{D}_1$ be the disjoint union of the $(P_{\mathrm{pool}}, j_{\max})$-good integers
+in $[2^a, 2^{a+1})$ over $8 q_0 \le a < 9 q_0$, and let
+$\mathcal{D}_2 = \bigcup_{10 q_0 \le e < 11 q_0} \mathcal{P}_{\mathrm{dy}}(2^e)$. By
+Lemma~\ref{lem:good-d1}, each $a$-block contributes $\sum_{d_1} 1 / d_1 \ge 1 / (32 B_{\mathrm{mod}})$,
+so summing over $q_0 \ge L / 32$ blocks yields
+$\sum_{d_1 \in \mathcal{D}_1} 1 / d_1 \ge L / (1024 B_{\mathrm{mod}})$. By
+Lemma~\ref{lem:chebyshev}(1), each $e$-block has
+$|\mathcal{P}_{\mathrm{dy}}(2^e)| \ge 2^e / (8 L)$ and $\sum_{d_2} 1 / d_2 \ge 1 / (16 L)$,
+so $\sum_{d_2 \in \mathcal{D}_2} 1 / d_2 \ge 1 / 512$.
+
+For each $(d_1, d_2) \in \mathcal{D}_1 \times \mathcal{D}_2$, we have
+$1 \le d_1 < 2^{9 q_0} < 2^{10 q_0} < d_2 \le 2^{11 q_0 + 1}$ and
+$2^{18 q_0} \le d_1 d_2 \le 2^{20 q_0 + 1}$. Put
+\[
+  X(d_1, d_2) = \left\lfloor \frac{S_K - \Delta_1 - 7}{2 d_1 d_2} \right\rfloor
+\]
+and let $u_1$ range over $\mathcal{P}_{\mathrm{dy}}(X(d_1, d_2))$. Using
+Lemma~\ref{lem:chebyshev}(3),(4) and $3 S_{\lfloor K/3 \rfloor} \le S_K$ (with
+$\Delta_1 + 7 \le K$), one obtains
+$d_2 \le 2^{11 q_0 + 1} < X(d_1, d_2) < u_1 \le 2 X(d_1, d_2) < p_{\lfloor K/3 \rfloor}$,
+$S_K \le 3 d_1 d_2 X(d_1, d_2)$, and
+$S_{\lfloor K/3 \rfloor} < d_1 d_2 u_1 \le S_K - \Delta_1 - 7$. Because
+$1 \le d_1 < d_2 < u_1$ with $d_2, u_1$ prime, $u_1$ is the unique largest prime divisor of
+$d_1 d_2 u_1$ and $d_2$ is the unique largest prime divisor of $d_1 d_2$, so
+$(d_1, d_2, u_1) \mapsto d_1 d_2 u_1$ is injective. Since
+$L_2(2 X(d_1, d_2)) + 1 \le 2 L$, Lemma~\ref{lem:chebyshev}(1) gives
+$|\mathcal{P}_{\mathrm{dy}}(X(d_1, d_2))| \ge S_K / (24 L d_1 d_2)$, and summing over
+$(d_1, d_2)$ cancels $L$ to give
+\[
+  |\mathcal{M}|
+    \ge \frac{S_K}{24 L} \cdot \frac{L}{1024 B_{\mathrm{mod}}} \cdot \frac{1}{512}
+    = \frac{S_K}{12{,}582{,}912 \, B_{\mathrm{mod}}}
+\]
+for the set $\mathcal{M}$ of distinct products $M = d_1 d_2 u_1$.
+
+For each $M \in \mathcal{M}$, let $\iota(M)$ be the least index $m$ with
+$M + \Delta_1 + 7 \le S_m$. Then $\iota(M) \in (\lfloor K / 3 \rfloor, K]$ and
+$S_{m-1} < M + \Delta_1 + 7 \le S_m$ for $m = \iota(M)$, giving
+$7 \le S_m - \Delta_1 - M \le p_{m-1} + 6$ as $S_m - S_{m-1} = p_{m-1}$. Setting
+$\mathcal{G} = \iota(\mathcal{M})$, each fiber $\iota^{-1}(m)$ has size at most
+$p_{m-1} \le p_K \le 24 K L$. Combining $|\mathcal{M}| \le 24 K L |\mathcal{G}|$ with
+$K^2 L \le 64 S_K$ cancels $K L$ and yields
+$K \le 64 \cdot 24 \cdot 12{,}582{,}912 \, B_{\mathrm{mod}} |\mathcal{G}|
+= C_{\mathrm{good}} |\mathcal{G}|$. Each $M = d_1 d_2 u_1$ is squarefree, has prime factors
+$\le u_1 < p_{\lfloor K/3 \rfloor}$, and inherits (1)--(2) from $d_1$ because
+$d_2 > 2^{10 q_0}$ exceeds $29$, $2 \cdot 2^{2c}$, and $2^{j_{\max}+1}$.
+\end{proof}
+
+\section{Proof of the Main Theorems}\label{sec:main}
+
+\subsection{Cross-block assembly and discrete primorial record bound}
+
+\begin{lemma}[{Spaced subsampling;
+  \leandecl{exists\_spaced\_subset}{3661}}]\label{lem:spaced}
+For any finite set $\mathcal{G} \subseteq \N$ and any $\Delta \ge 1$, there exists
+$\mathcal{G}' \subseteq \mathcal{G}$ such that $|\mathcal{G}| \le 2 \Delta |\mathcal{G}'|$
+and $x + \Delta \le y$ for all $x, y \in \mathcal{G}'$ with $x < y$.
+\end{lemma}
+
+\begin{proof}
+Partition $\mathcal{G}$ by the parity of $\lfloor x / \Delta \rfloor \bmod 2$ and let
+$\mathcal{G}_0$ be the larger half, so $|\mathcal{G}| \le 2 |\mathcal{G}_0|$. Let
+$Q = \{\lfloor x / \Delta \rfloor : x \in \mathcal{G}_0\}$ and choose the least element of
+$\mathcal{G}_0$ in each bucket $[u \Delta, (u + 1) \Delta)$ ($u \in Q$) to form
+$\mathcal{G}'$. Then $|\mathcal{G}_0| \le \Delta |Q| = \Delta |\mathcal{G}'|$, and any
+$x < y$ in $\mathcal{G}'$ belong to buckets $u < v$ of equal parity, so $v \ge u + 2$ and
+$y \ge (u + 2) \Delta > x + \Delta$.
+\end{proof}
+
+\begin{proposition}[Discrete primorial record bound]\label{prop:discrete}
+Set $D_0 = 10{,}240 \, C_{\mathrm{good}}$ and $K_0 = 2^{2^{20}}$
+\textup{(}\leandecl{primorial\_records\_nat\_lower}{4039}\textup{)}. For every integer
+$K \ge K_0$, writing $L = L_2(K)$ and $\ell = L_2(L)$:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2em]
+\item $K L \le D_0 \ell^4 |\mathcal{S} \cap [1, P_K)|$.
+\item There exists $n_0 \in \mathcal{S}$ with $P_{\lfloor K/6 \rfloor} \le n_0 < P_K$ and
+  $n_0 \le S_K (q(n_0) + 1)$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+For $K \ge K_0$, we have $L \ge 2^{20}$, $\ell \ge 20$, and
+$64 \ell^2 \le 2^\ell \le L < 2^{\ell+1}$. Put $c = 4 \ell^2 \ge 1600$,
+$b = 2c = 8 \ell^2$, $z = 2^c$, and $y = 2^b$, and apply Proposition~\ref{prop:ladder} to
+obtain $h_0, R', \Delta_1, C_*, P_{\mathrm{add}}, P_{\mathrm{pairs}}$, and
+$\{U_\nu\}_{\nu=0}^{R'}$. Writing $P_{\mathrm{pool}} = P_{\mathrm{add}} \cup P_{\mathrm{pairs}}$,
+we have $\sum_{r \in P_{\mathrm{pool}}} 1 / r \le |P_{\mathrm{add}}| / z
++ |P_{\mathrm{pairs}}| / y \le 1 / 16 + 1 / 16 = 1 / 8$,
+$640 L c \le 2^{2\ell+13} \le 2^{2\ell^2} = 2^{c/2}$, and
+$4c = 16 \ell^2 \le \lfloor L / 16 \rfloor$. Proposition~\ref{prop:good} therefore yields
+$\mathcal{G} \subseteq (\lfloor K / 3 \rfloor, K]$ with
+$K \le C_{\mathrm{good}} |\mathcal{G}|$.
+
+For each $m \in \mathcal{G}$ with target $M$ (\leandecl{block\_records\_of\_good\_index}{3741}),
+$2^{\omega(M)} \le M < S_K < 2^{3L}$ gives $\omega(M) \le 3L$, so
+Proposition~\ref{prop:richert} applied to $w = S_m - \Delta_1 - M \in [7, p_{m-1} + 6]$
+and $F_M = \mathcal{P}(M)$ furnishes $T_m \subseteq \{p_0, \ldots, p_{m-1}\}$ disjoint from
+$\mathcal{P}(M) \cup P_{\mathrm{pool}}$ with $|T_m| \le 8L$,
+$\prod_{r \in T_m} r \le K^{16 L}$, and $\sum_{r \in T_m} r = S_m - \Delta_1 - M$. For
+$0 \le i \le R'$, set
+\[
+  F_{m, i} = \{p_0, \ldots, p_{m-1}\} \setminus (T_m \cup U_{R' - i}), \qquad
+  w_{m, i} = \prod_{r \in F_{m, i}} r.
+\]
+Disjointness gives $w_{m, i} (\prod_{r \in T_m} r)(\prod_{r \in U_{R'-i}} r) = P_m$ and
+$|F_{m, i}| \ge m - 8L - 2y \ge \lfloor m / 2 \rfloor$, whence
+$w_{m, i} \ge P_{\lfloor m/2 \rfloor} > S_m$. Furthermore,
+$\sum_{r \in F_{m, i}} r = S_m - (S_m - \Delta_1 - M) - \Delta_1 = M$ and
+$\mathcal{P}(M) \subseteq F_{m, i}$, so $M = \rad(M) \mid w_{m, i}$, yielding
+$w_{m, i} \in \mathcal{D}$ (\leandecl{D\_of\_finset\_primes}{232}) and
+$w_{m, i} = q(w_{m, i}) M$. For $0 \le i < R'$, Proposition~\ref{prop:ladder}(3) gives
+$(C_Q + 1) w_{m, i} \le w_{m, i+1}$, so by Lemma~\ref{lem:near-prim} every
+$n \in \mathcal{D}$ with $n \le w_{m, i}$ satisfies
+\[
+  q(n) S_m \le C_Q w_{m, i} < (C_Q + 1) w_{m, i} \le w_{m, i+1}
+           = q(w_{m, i+1}) M < q(w_{m, i+1}) S_m,
+\]
+hence $q(n) < q(w_{m, i+1})$. Lemma~\ref{lem:extract} yields a record
+$n_{m, i} \in \mathcal{S} \cap (w_{m, i}, w_{m, i+1}]$ with
+$q(n_{m, i}) \ge q(w_{m, i+1})$. Thus $\mathcal{R}_m = \{n_{m, 0}, \ldots, n_{m, R'-1}\}$
+consists of $R'$ distinct records in $(w_{m, 0}, w_{m, R'}]$ with
+$w_{m, R'} C_* \le P_m \le (w_{m, 0} + 1) K^{16 L} C_* (2z)^{h_0 R'}$; as $C_* \ge 2$,
+$\mathcal{R}_m \subseteq \mathcal{S} \cap [1, P_K)$. Choosing any $m \in \mathcal{G}$, the
+top element $n_0 = n_{m, R'-1}$ satisfies
+$n_0 \ge w_{m, R'-1} \ge P_{\lfloor m/2 \rfloor} \ge P_{\lfloor K/6 \rfloor}$ and
+$n_0 \le w_{m, R'} = M q(w_{m, R'}) \le S_K (q(n_0) + 1)$, proving~(2).
+
+For~(1), set $\Delta_m = \lfloor h_0 R' b / L \rfloor + 1$ and apply
+Lemma~\ref{lem:spaced} to extract a $\Delta_m$-separated subset
+$\mathcal{G}' \subseteq \mathcal{G}$ with $|\mathcal{G}| \le 2 \Delta_m |\mathcal{G}'|$.
+Since $800 b^3 (h_0 R') \ge z = 2^{4\ell^2} \ge 800 b^3 L^3$, we have $h_0 R' \ge L^3$. For
+any $m_1 < m_2$ in $\mathcal{G}'$, $m_2 \ge m_1 + \Delta_m$ and each prime $p_i$
+($m_1 \le i < m_2$) exceeds $\lfloor K / 3 \rfloor \ge 2^{L-2}$, so
+$P_{m_2} \ge P_{m_1} 2^{(L-2)\Delta_m}$. Because $L \Delta_m > h_0 R' b = 2c h_0 R'$ and
+$h_0 R' \ge L^3$, we have
+$8(16 L(L + 1) + (c + 1) h_0 R') \le 14 c h_0 R' = 7 h_0 R' b < 8(L - 2) \Delta_m$, hence
+$K^{16 L} (2z)^{h_0 R'} < 2^{(L-2)\Delta_m}$. Multiplying by $w_{m_1, R'} C_* \le P_{m_1}$
+gives
+\[
+  w_{m_1, R'} C_* K^{16 L} (2z)^{h_0 R'}
+    < P_{m_1} 2^{(L-2)\Delta_m}
+    \le P_{m_2}
+    \le (w_{m_2, 0} + 1) C_* K^{16 L} (2z)^{h_0 R'},
+\]
+so canceling $C_* K^{16 L} (2z)^{h_0 R'}$ yields $w_{m_1, R'} \le w_{m_2, 0}$ and the sets
+$\{\mathcal{R}_m\}_{m \in \mathcal{G}'}$ are pairwise disjoint. Therefore
+$|\mathcal{S} \cap [1, P_K)| \ge |\mathcal{G}'| R'$. Since $L \Delta_m \le 2 h_0 R' b$ and
+$h_0 b \le 20 b^2 = 1280 \ell^4$, we conclude that
+\[
+  K L \le 2 C_{\mathrm{good}} |\mathcal{G}'| (L \Delta_m)
+      \le 4 C_{\mathrm{good}} (h_0 b)(|\mathcal{G}'| R')
+      \le 5120 C_{\mathrm{good}} \ell^4 |\mathcal{S} \cap [1, P_K)|
+      \le D_0 \ell^4 |\mathcal{S} \cap [1, P_K)|. \qedhere
+\]
+\end{proof}
+
+\subsection{Deduction of Theorems~\ref{thm:density}, \ref{thm:quotient}(2),
+  \ref{thm:omega}, and~\ref{thm:main}}
+
+\begin{proof}[Proof of Theorem~\ref{thm:density}]
+Squarefreeness is Lemma~\ref{lem:sqfree}. For $K \ge K_0$ as in
+Proposition~\ref{prop:discrete}, we have $\log K \le 2 L \log 2$ and
+$\ell \log 2 \le \log L \le \log \log K - \log \log 2 \le 2 \log \log K$, so
+$(\ell \log 2)^4 \le 16 (\log \log K)^4$. With $c_0 = (\log 2)^3 / (32 D_0) > 0$,
+Proposition~\ref{prop:discrete}(1) yields
+\[
+  c_0 K \log K \le \frac{(\log 2)^4}{16 D_0} K L
+               \le \frac{(\ell \log 2)^4}{16} |\mathcal{S} \cap [1, P_K)|
+               \le (\log \log K)^4 |\mathcal{S} \cap [1, P_K)|.
+\]
+If $\mathcal{S}$ were bounded above by $B$, setting $K = \max(K_0, D_0(B + 2))$ would give
+$|\mathcal{S} \cap [1, P_K)| \le B + 1$ while $\ell^4 < L$, contradicting
+$K L \le D_0 \ell^4 (B + 1) < D_0 (B + 1) L < K L$. Thus $\mathcal{S}$ is infinite, and
+$a(k) = \nth(\mathcal{S}, k - 1)$ is strictly increasing on $k \ge 1$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:quotient}\textup{(2)}]
+Given $X_0 \in \N$, put $K = \max(K_0, 6(X_0 + 1))$ and take $n \in \mathcal{S}$ from
+Proposition~\ref{prop:discrete}(2), so $P_{\lfloor K/6 \rfloor} \le n < P_K$ and
+$n \le S_K (q(n) + 1) \le 2 S_K q(n)$ (as $q(n) \ge 1$). Then
+$n \ge 2^{\lfloor K/6 \rfloor} \ge 2^{X_0+1} > X_0$. With $L = L_2(K)$,
+Lemma~\ref{lem:chebyshev}(5) yields
+$n \ge \lfloor \lfloor K / 6 \rfloor / 2 \rfloor^{\lfloor \lfloor K / 6 \rfloor / 2 \rfloor}
+\ge 2^{(L-4)\lfloor \lfloor K/6 \rfloor / 2 \rfloor}$, giving $K L \log 2 \le 32 \log n$.
+Conversely, $n \le 4^{p_K}$ and $p_K \le 24 K L$ give $\log n \le 48 K L \le 2^{2L}$, so
+$\log \log n \le 2 L \log 2$. Together with $S_K \le 24 K^2 L$, this yields
+\[
+  2 S_K \log \log n \le 96 K^2 L^2 \log 2
+                    = \frac{96}{\log 2} (K L \log 2)^2
+                    \le \frac{98{,}304}{\log 2} (\log n)^2,
+\]
+and hence $q(n) \ge ((\log 2) / 98{,}304) \, n \log \log n / (\log n)^2$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:omega}]
+Given $r \in \N$, set $r_1 = \max(r, 1)$ and $K_1 = 2^{4000 r_1}$. For any $K \ge K_1$ with
+$L = L_2(K) \ge 4000 r_1$, we first produce $w \in \mathcal{D}$ with $w \le P_K$ and
+$P_{K - \lfloor K / (8 r_1) \rfloor} \le q(w) S_K$
+(\leandecl{exists\_near\_full\_primorial\_D}{5117}). Bertrand's postulate gives a prime
+$u_1 \in (200 K, 400 K]$, satisfying $u_1 < p_{K-1}$ by Lemma~\ref{lem:chebyshev}(3). Set
+$t_{\mathrm{top}} = \lfloor (S_K - 81) / u_1 \rfloor < p_{K-1}$ and
+$s_{\mathrm{top}} = \lfloor \sqrt{t_{\mathrm{top}}} \rfloor$. Repeating the union bound of
+Lemma~\ref{lem:good-d1} over $N = 8(s_{\mathrm{top}} + 200)$ consecutive values
+$u_2 = B_{\mathrm{mod}} t + 1 \le t_{\mathrm{top}}$ yields a $(\{u_1\}, j_{\max})$-good
+factor $u_2$ (\leandecl{exists\_near\_primorial\_u2}{4865}) with
+$j_{\max} = 2 L_2(L) + 20$ and $t_{\mathrm{top}} - u_2 \le B_{\mathrm{mod}}(N + 2)$. Then
+$M = u_1 u_2$ is squarefree with all prime factors $< p_{K-1}$, and the deficit
+$\Delta = S_K - M \ge 81$ satisfies $\Delta \le 401 K B_{\mathrm{mod}}(N + 4)$, whence
+$64 r_1 \Delta \le K \lfloor K / 2 \rfloor$ and $80 L \Delta \le K \lfloor K / 2 \rfloor$.
+Greedily subtracting primes in
+$\{p_i : \lfloor K / 2 \rfloor \le i < K\} \setminus \mathcal{P}(M)$ produces a set $V$
+with $16 r_1 |V| \le K$ and $80 L |V| \le K$ leaving
+$w' = \Delta - \sum_{p \in V} p \in [7, p_{K-1} + 6]$. Applying Lemmas~\ref{lem:greedy}
+and~\ref{lem:richert-dyad} with $F_{\mathrm{bad}} = \mathcal{P}(M) \cup V$ and cutoff
+$j_{\max}$ decomposes $w' = \sum_{p \in F \cup G} p$ disjointly from
+$\mathcal{P}(M) \cup V$ with $|F \cup G| \le 10 L$. Deleting $T = F \cup G \cup V$ (of size
+$\le \lfloor K / (8 r_1) \rfloor$) from $\{p_0, \ldots, p_{K-1}\}$ gives
+$w = P_K / \prod_{p \in T} p \in \mathcal{D}$ with $\sopf(w) = M < S_K$ and
+$q(w) S_K \ge q(w) M = w \ge P_{K - \lfloor K / (8 r_1) \rfloor}$.
+
+Now let $k \ge P_{K_1} + 2$, so $a(k) \in \mathcal{S}$ satisfies $a(k) \ge k - 1 > P_{K_1}$.
+Pick $K \ge K_1$ with $P_K < a(k) \le P_{K+1}$ and take $w \le P_K < a(k)$ as above. Then
+$q(w) < q(a(k))$, and Lemma~\ref{lem:sqfree} gives
+\[
+  \sopf(a(k)) P_{K - \lfloor K / (8 r_1) \rfloor}
+    \le \sopf(a(k)) q(a(k)) S_K
+    = a(k) S_K
+    \le P_{K+1} S_K.
+\]
+Bounding $p_{K+1} \le K^2$ and $S_K \le K^3$ yields
+$\sopf(a(k)) \le (K^2)^{\lfloor K / (8 r_1) \rfloor + 1} K^3
+\le K^{\lfloor K / (4 r_1) \rfloor + 6}$. If $\omega(a(k)) < r \le r_1$, then
+\[
+  P_K < a(k) \le \sopf(a(k))^{r_1}
+      \le K^{\lfloor K/4 \rfloor + 6 r_1}
+      < \lfloor K / 2 \rfloor^{\lfloor K / 2 \rfloor}
+      \le P_K,
+\]
+since $3(\lfloor K / 4 \rfloor + 6 r_1) \le 2 \lfloor K / 2 \rfloor$ and
+$2(L + 1) \le 3(L - 2)$ for $L \ge 4000 r_1$, a contradiction. Thus $\omega(a(k)) \ge r$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Let $c_0 > 0$ and $K_0$ be as in Theorem~\ref{thm:density}, and put $c_1 = c_0 / 16 > 0$.
+Given any strictly increasing $f : \N \to \N$ with $f(0) \ge 1$ and
+$a(f(r)) \mid a(f(r + 1))$ for all $r \ge 0$, set $r_0 = \max(K_0, 65{,}536)$. For every
+$r \ge r_0$, Lemma~\ref{lem:chain} and Theorem~\ref{thm:density} at $K = r + 1 \ge K_0$ give
+\[
+  f(r) > |\mathcal{S} \cap [1, P_{r+1})|
+       \ge c_0 \frac{(r + 1) \log(r + 1)}{(\log \log(r + 1))^4}.
+\]
+Since $r \ge 65{,}536$, we have $\log r \ge 3 > e$, $\log \log r \ge 1 \ge \log 2$, and
+$r + 1 \le r^2$; hence $\log \log(r + 1) \le \log 2 + \log \log r \le 2 \log \log r$, which
+gives
+$(\log \log(r + 1))^4 \le 16 (\log \log r)^4$ and
+$f(r) \ge c_1 r \log r / (\log \log r)^4$, which proves~(2).
+
+For~(1), fix $m \ge 1$ and $k_0 \ge 1$. If
+$\{r \in \N : a(k_0 + r m) \nmid a(k_0 + (r + 1) m)\}$ were bounded above by $B$, then
+$f(t) = k_0 + (B + 1 + t) m$ would satisfy the hypotheses of~(2). Evaluating at
+$t = 2^{2^u}$ for sufficiently large $u$ gives $f(t) \le M_0 t$ with
+$M_0 = k_0 + (B + 2) m$, while $\log t = 2^u \log 2$ and
+$0 < \log \log t \le u \log 2 \le u$, so $M_0 t \ge f(t) \ge c_1 t (2^u \log 2) / u^4$,
+contradicting $2^u / u^4 \to \infty$.
+
+Finally, if some $m \ge 1$ satisfied $a(k) \mid a(k + m)$ for all $k \ge 1$, substituting
+$k = 1 + r m$ would give $a(1 + r m) \mid a(1 + (r + 1) m)$ for all $r \in \N$,
+contradicting~(1) at $k_0 = 1$. Hence Conjecture~\ref{conj:rush} is false.
+\end{proof}
+
+\section{Lean 4 Formalization and Verification}\label{sec:lean}
+
+The complete development is formalized in the single-file Lean~4 module
+\texttt{OeisA380487.lean} (6{,}447 lines, 102 declarations: 7 public definitions, 10 public
+theorems, and 85 private definitions and lemmas) importing only
+\texttt{Mathlib.Data.Nat.Nth} and \texttt{Mathlib.NumberTheory.Bertrand}. The formalization
+uses zero \texttt{sorry}, zero computational reflection (\texttt{decide} or
+\texttt{native\_decide}), zero heartbeat overrides, and zero custom axioms; all ten
+exported theorems depend solely on the standard axioms \texttt{propext},
+\texttt{Classical.choice}, and \texttt{Quot.sound}, and are verified against a standalone
+challenge interface in \texttt{Challenge.lean}. Table~\ref{tab:lean} records all 17 public
+declarations in namespace \texttt{OeisA380487}.
+
+\begin{table}[ht]
+\centering
+\caption{Public definitions and exported theorems in \texttt{OeisA380487.lean}.}\label{tab:lean}
+\small
+\begin{tabular}{@{}lrl@{}}
+\toprule
+Declaration (\texttt{OeisA380487.*}) & Line & Mathematical role \\
+\midrule
+\texttt{q} & \texttt{\#L42} & Quotient $q(n) = \lfloor \rad(n) / \sopf(n) \rfloor$ \\
+\texttt{D} & \texttt{\#L45} & Predicate $\mathcal{D}$: $n \ge 2$ and $\sopf(n) \mid \rad(n)$ (A086486) \\
+\texttt{S} & \texttt{\#L49} & Strict quotient-record predicate $\mathcal{S}$ (A380487) \\
+\texttt{a} & \texttt{\#L52} & Sequence $a(k) = \nth(\mathcal{S}, k - 1)$ with offset $1$ \\
+\texttt{nthPrime} & \texttt{\#L55} & Prime enumeration $p_i$ ($0$-indexed) \\
+\texttt{primorialIdx} & \texttt{\#L58} & Primorial $P_K = \prod_{i < K} p_i$ \\
+\texttt{primeSumIdx} & \texttt{\#L61} & Prime sum $S_K = \sum_{i < K} p_i$ \\
+\texttt{squarefree\_of\_S} & \texttt{\#L211} & Lemma~\ref{lem:sqfree}: every $n \in \mathcal{S}$ is squarefree \\
+\texttt{maxQuotient\_upper} & \texttt{\#L1045} & Thm.~\ref{thm:quotient}(1): $q(n) \le C X \log \log X / (\log X)^2$ \\
+\texttt{record\_count\_primorial\_lower} & \texttt{\#L4494} & Thm.~\ref{thm:density}: $|\mathcal{S} \cap [1, P_K)| \ge c_0 K \log K / (\log \log K)^4$ \\
+\texttt{infinite\_S} & \texttt{\#L4597} & Thm.~\ref{thm:density}: $\mathcal{S}$ is infinite \\
+\texttt{a\_strictMono} & \texttt{\#L4666} & Thm.~\ref{thm:density}: $a$ is strictly increasing on $\{k \ge 1\}$ \\
+\texttt{maxQuotient\_sharp\_infinitely\_often} & \texttt{\#L4674} & Thm.~\ref{thm:quotient}(2): sharp lower bound along records \\
+\texttt{omega\_tendsto\_atTop} & \texttt{\#L6067} & Thm.~\ref{thm:omega}: $\omega(a(k)) \to \infty$ as $k \to \infty$ \\
+\texttt{divisibility\_chain\_superlinear} & \texttt{\#L6235} & Thm.~\ref{thm:main}(2): $f(r) \ge c_1 r \log r / (\log \log r)^4$ \\
+\texttt{infinitely\_many\_nondiv\_along\_ap} & \texttt{\#L6305} & Thm.~\ref{thm:main}(1): AP divisibility fails infinitely often \\
+\texttt{oeis\_a380487} & \texttt{\#L6438} & Thm.~\ref{thm:main}: $\neg \exists m > 0,\, \forall k \ge 1,\, a(k) \mid a(k + m)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{thebibliography}{Rus25b}
+
+\bibitem[DL05]{DL05}
+J.-M. De~Koninck and F.~Luca, \emph{Integers divisible by the sum of their prime factors},
+Mathematika \textbf{52} (2005), no.~1--2, 69--77,
+\href{https://doi.org/10.1112/S0025579300000346}{doi:10.1112/S0025579300000346}.
+
+\bibitem[Erd32]{Erd32}
+P.~Erd\H{o}s, \emph{Beweis eines Satzes von Tschebyschef}, Acta Litt. Sci. Szeged
+\textbf{5} (1932), 194--198.
+
+\bibitem[Mur03]{Mur03}
+A.~Murthy, \emph{Sequence \textup{A086486}: Numbers $k$ such that the sum of the distinct
+prime divisors divides $\rad(k) = \textup{A007947}(k)$}, The On-Line Encyclopedia of
+Integer Sequences, published electronically at \url{https://oeis.org/A086486}, July~28,
+2003.
+
+\bibitem[Ric49]{Ric49}
+H.-E. Richert, \emph{\"Uber Zerlegungen in paarweise verschiedene Zahlen}, Norsk Mat.
+Tidsskr. \textbf{31} (1949), 120--122.
+
+\bibitem[Ric50]{Ric50}
+H.-E. Richert, \emph{\"Uber Zerf\"allungen in ungleiche Primzahlen}, Math. Z. \textbf{52}
+(1950), no.~1, 342--343,
+\href{https://doi.org/10.1007/BF02230699}{doi:10.1007/BF02230699}.
+
+\bibitem[Rus25a]{Rus25a}
+T.~Rush, \emph{Sequence \textup{A380487}: Numbers such that the sum of prime factors
+without repetition divides the product of prime factors without repetition and each
+division yields a greater quotient}, The On-Line Encyclopedia of Integer Sequences,
+published electronically at \url{https://oeis.org/A380487}, January~24, 2025; table of $n,
+a(n)$ for $n = 1..168$ computed by R.~Israel, \url{https://oeis.org/A380487/b380487.txt},
+April~30, 2025.
+
+\bibitem[Rus25b]{Rus25b}
+T.~Rush, \emph{Sequence \textup{A381844}: Quotients of \textup{A380487}}, The On-Line
+Encyclopedia of Integer Sequences, published electronically at
+\url{https://oeis.org/A381844}, March~10, 2025.
+
+\end{thebibliography}
+
+\end{document}
